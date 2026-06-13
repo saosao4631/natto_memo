@@ -1,0 +1,462 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0079773A4F99C9D355B75DA0 /* MemoGraph.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98747CA65EC129EACC1821C6 /* MemoGraph.swift */; };
+		392E5568519AF3A868A221E7 /* MemoNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58DCCDCCCD2BEDD289508DA /* MemoNode.swift */; };
+		45E2A2119C7A2F4F90B2B358 /* EdgeNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FB59D78CF8FFC6F3632E5EE /* EdgeNode.swift */; };
+		66D2A8A8415237931310CCC7 /* GraphScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = D532D1AEEF9DF15B0AC40D6E /* GraphScene.swift */; };
+		770E99EFD68B44882D0CD24A /* Memo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5913D18CC3E392940AA1D915 /* Memo.swift */; };
+		97D6B9C3EC3E7EE7670FB2F2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 366FD6B0C501BDEBB77A7610 /* Assets.xcassets */; };
+		BECAFD2DCC68BA09B58BB7E6 /* natto_memoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB88B207484D00833F53172D /* natto_memoTests.swift */; };
+		D16904C15E235A4AE90CF889 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22EF45CBA09AF43C185D5014 /* ContentView.swift */; };
+		D6D833E9B0518DBD34610068 /* natto_memoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B58DE2600FA3880A1FE2C13 /* natto_memoApp.swift */; };
+		E3B338B6B21D1260F3B3A452 /* MemoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A733329D3C498B2AC6603620 /* MemoStore.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A23BDE2C7DA35F86EB52F5D8 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D37C2D2E47C0DBE6CBE806FF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BAA2CCE3C3FD1DD41BB24C5E;
+			remoteInfo = natto_memo;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		22EF45CBA09AF43C185D5014 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		366FD6B0C501BDEBB77A7610 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		3FB59D78CF8FFC6F3632E5EE /* EdgeNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EdgeNode.swift; sourceTree = "<group>"; };
+		4B58DE2600FA3880A1FE2C13 /* natto_memoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = natto_memoApp.swift; sourceTree = "<group>"; };
+		5913D18CC3E392940AA1D915 /* Memo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Memo.swift; sourceTree = "<group>"; };
+		8145492905AE4C638BE98293 /* natto_memoTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = natto_memoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		8A24A31E18E5762FC42D2BC7 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		98747CA65EC129EACC1821C6 /* MemoGraph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoGraph.swift; sourceTree = "<group>"; };
+		A733329D3C498B2AC6603620 /* MemoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoStore.swift; sourceTree = "<group>"; };
+		BB88B207484D00833F53172D /* natto_memoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = natto_memoTests.swift; sourceTree = "<group>"; };
+		C58DCCDCCCD2BEDD289508DA /* MemoNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoNode.swift; sourceTree = "<group>"; };
+		D532D1AEEF9DF15B0AC40D6E /* GraphScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphScene.swift; sourceTree = "<group>"; };
+		D5950367E6E4CCB4B69DFFC1 /* natto_memo.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = natto_memo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		4184016F6AA1309D0E0B1B68 /* natto_memoTests */ = {
+			isa = PBXGroup;
+			children = (
+				BB88B207484D00833F53172D /* natto_memoTests.swift */,
+			);
+			path = natto_memoTests;
+			sourceTree = "<group>";
+		};
+		8D2A75EA7544026C70F70E3A /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				366FD6B0C501BDEBB77A7610 /* Assets.xcassets */,
+				8A24A31E18E5762FC42D2BC7 /* Info.plist */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		A9DF097B10223C961D12BD47 = {
+			isa = PBXGroup;
+			children = (
+				B9B58FF46ECA064BE5CC579E /* natto_memo */,
+				4184016F6AA1309D0E0B1B68 /* natto_memoTests */,
+				E3423FA2DE2A0ED951F6CEEB /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		B9B58FF46ECA064BE5CC579E /* natto_memo */ = {
+			isa = PBXGroup;
+			children = (
+				22EF45CBA09AF43C185D5014 /* ContentView.swift */,
+				4B58DE2600FA3880A1FE2C13 /* natto_memoApp.swift */,
+				DEBAC19868C1DFEC62F0C6A3 /* Graph */,
+				CF713D53A10BC3813F3B4AFF /* Models */,
+				8D2A75EA7544026C70F70E3A /* Resources */,
+				EA35EC707A0AF695FF6B27C7 /* Storage */,
+			);
+			path = natto_memo;
+			sourceTree = "<group>";
+		};
+		CF713D53A10BC3813F3B4AFF /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				5913D18CC3E392940AA1D915 /* Memo.swift */,
+				98747CA65EC129EACC1821C6 /* MemoGraph.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		DEBAC19868C1DFEC62F0C6A3 /* Graph */ = {
+			isa = PBXGroup;
+			children = (
+				3FB59D78CF8FFC6F3632E5EE /* EdgeNode.swift */,
+				D532D1AEEF9DF15B0AC40D6E /* GraphScene.swift */,
+				C58DCCDCCCD2BEDD289508DA /* MemoNode.swift */,
+			);
+			path = Graph;
+			sourceTree = "<group>";
+		};
+		E3423FA2DE2A0ED951F6CEEB /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D5950367E6E4CCB4B69DFFC1 /* natto_memo.app */,
+				8145492905AE4C638BE98293 /* natto_memoTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		EA35EC707A0AF695FF6B27C7 /* Storage */ = {
+			isa = PBXGroup;
+			children = (
+				A733329D3C498B2AC6603620 /* MemoStore.swift */,
+			);
+			path = Storage;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		2E726BE58561CD6F46639EB3 /* natto_memoTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B7712CB18D221397293522E4 /* Build configuration list for PBXNativeTarget "natto_memoTests" */;
+			buildPhases = (
+				4C89D78680F0601DA0742B21 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				E1B6A553B407AB8D838C1026 /* PBXTargetDependency */,
+			);
+			name = natto_memoTests;
+			packageProductDependencies = (
+			);
+			productName = natto_memoTests;
+			productReference = 8145492905AE4C638BE98293 /* natto_memoTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		BAA2CCE3C3FD1DD41BB24C5E /* natto_memo */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B55CC4A2330836F1DF1CB6FE /* Build configuration list for PBXNativeTarget "natto_memo" */;
+			buildPhases = (
+				EE40B5840EA966C8C17FEEBD /* Sources */,
+				701BC56B071EF3514F5D1C99 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = natto_memo;
+			packageProductDependencies = (
+			);
+			productName = natto_memo;
+			productReference = D5950367E6E4CCB4B69DFFC1 /* natto_memo.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		D37C2D2E47C0DBE6CBE806FF /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 03B72C36ECB38807D5041D7B /* Build configuration list for PBXProject "natto_memo" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = A9DF097B10223C961D12BD47;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = E3423FA2DE2A0ED951F6CEEB /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				BAA2CCE3C3FD1DD41BB24C5E /* natto_memo */,
+				2E726BE58561CD6F46639EB3 /* natto_memoTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		701BC56B071EF3514F5D1C99 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				97D6B9C3EC3E7EE7670FB2F2 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4C89D78680F0601DA0742B21 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BECAFD2DCC68BA09B58BB7E6 /* natto_memoTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EE40B5840EA966C8C17FEEBD /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D16904C15E235A4AE90CF889 /* ContentView.swift in Sources */,
+				45E2A2119C7A2F4F90B2B358 /* EdgeNode.swift in Sources */,
+				66D2A8A8415237931310CCC7 /* GraphScene.swift in Sources */,
+				770E99EFD68B44882D0CD24A /* Memo.swift in Sources */,
+				0079773A4F99C9D355B75DA0 /* MemoGraph.swift in Sources */,
+				392E5568519AF3A868A221E7 /* MemoNode.swift in Sources */,
+				E3B338B6B21D1260F3B3A452 /* MemoStore.swift in Sources */,
+				D6D833E9B0518DBD34610068 /* natto_memoApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		E1B6A553B407AB8D838C1026 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BAA2CCE3C3FD1DD41BB24C5E /* natto_memo */;
+			targetProxy = A23BDE2C7DA35F86EB52F5D8 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		2A27E210976683F6996134C4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.yourname.natto-memoTests";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/natto_memo.app/natto_memo";
+			};
+			name = Debug;
+		};
+		7ACA81AEAD690A5ABCDA9AD6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		CF33795CDED10FA93C6321C6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		EB0FA75AFECD5C15C63AED16 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.yourname.natto-memoTests";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/natto_memo.app/natto_memo";
+			};
+			name = Release;
+		};
+		EE14994A196947E7F30B7048 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = natto_memo/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.yourname.natto-memo";
+				PRODUCT_NAME = natto_memo;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		F697F6060F7BB8D31E00C5C5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = natto_memo/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.yourname.natto-memo";
+				PRODUCT_NAME = natto_memo;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		03B72C36ECB38807D5041D7B /* Build configuration list for PBXProject "natto_memo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CF33795CDED10FA93C6321C6 /* Debug */,
+				7ACA81AEAD690A5ABCDA9AD6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B55CC4A2330836F1DF1CB6FE /* Build configuration list for PBXNativeTarget "natto_memo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EE14994A196947E7F30B7048 /* Debug */,
+				F697F6060F7BB8D31E00C5C5 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B7712CB18D221397293522E4 /* Build configuration list for PBXNativeTarget "natto_memoTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2A27E210976683F6996134C4 /* Debug */,
+				EB0FA75AFECD5C15C63AED16 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = D37C2D2E47C0DBE6CBE806FF /* Project object */;
+}
