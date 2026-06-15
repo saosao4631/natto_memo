@@ -22,9 +22,10 @@ final class MemoNode: SKNode {
     required init?(coder: NSCoder) { fatalError() }
 
     private func setup() {
-        circle.fillColor = UIColor.systemBlue.withAlphaComponent(0.25)
-        circle.strokeColor = .systemBlue
-        circle.lineWidth = 2
+        // Circle is invisible — the metaball layer in GraphScene renders the blob visuals
+        circle.fillColor = .clear
+        circle.strokeColor = .clear
+        circle.lineWidth = 0
         addChild(circle)
 
         label.fontSize = 13

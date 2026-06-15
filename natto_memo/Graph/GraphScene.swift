@@ -1,6 +1,8 @@
 import SpriteKit
 import UIKit
 import Combine
+import CoreImage
+
 
 // MARK: - GraphScene
 
@@ -11,6 +13,17 @@ final class GraphScene: SKScene {
     private var memoNodes: [UUID: MemoNode] = [:]
     private var edgeNodes: [UUID: EdgeNode] = [:]
     private var cancellables: Set<AnyCancellable> = []
+
+    // Single blur layer for blob rendering (avoiding nested SKEffectNode instability)
+    private let blobLayer: SKEffectNode = {
+        let n = SKEffectNode()
+        n.filter = CIFilter(name: "CIGaussianBlur", parameters: ["inputRadius": 16.0])
+        n.shouldEnableEffects = true
+        n.shouldRasterize = false
+        n.zPosition = -5
+        return n
+    }()
+    private var blobNodes: [UUID: SKShapeNode] = [:]
 
     // Drag state
     private var draggedNode: MemoNode?
@@ -39,6 +52,7 @@ final class GraphScene: SKScene {
     required init?(coder: NSCoder) { fatalError() }
 
     override func didMove(to view: SKView) {
+        addChild(blobLayer)
         rebuildScene()
         graph.objectWillChange
             .receive(on: RunLoop.main)
@@ -47,8 +61,25 @@ final class GraphScene: SKScene {
     }
 
     private func rebuildScene() {
+        syncBlobNodes()
         syncMemoNodes()
         syncEdgeNodes()
+    }
+
+    private func syncBlobNodes() {
+        let currentIDs = Set(graph.memos.map(\.id))
+        for id in Set(blobNodes.keys).subtracting(currentIDs) {
+            blobNodes[id]?.removeFromParent()
+            blobNodes.removeValue(forKey: id)
+        }
+        for memo in graph.memos where blobNodes[memo.id] == nil {
+            let blob = SKShapeNode()
+            blob.fillColor = UIColor.systemBlue.withAlphaComponent(0.72)
+            blob.strokeColor = .clear
+            blob.lineWidth = 0
+            blobLayer.addChild(blob)
+            blobNodes[memo.id] = blob
+        }
     }
 
     private func syncMemoNodes() {
@@ -64,8 +95,7 @@ final class GraphScene: SKScene {
         // Add new / update existing
         for memo in graph.memos {
             if let node = memoNodes[memo.id] {
-                node.memo = memo
-                node.position = CGPoint(x: memo.positionX, y: memo.positionY)
+                node.memo = memo  // refresh radius & text; position managed by drag/repulsion
             } else {
                 let node = MemoNode(memo: memo)
                 node.position = CGPoint(x: memo.positionX, y: memo.positionY)
@@ -97,6 +127,52 @@ final class GraphScene: SKScene {
 
     override func update(_ currentTime: TimeInterval) {
         edgeNodes.values.forEach { $0.refresh() }
+        applyRepulsion()
+        // Keep blob layer in sync with live node positions/sizes
+        for (id, memoNode) in memoNodes {
+            guard let blob = blobNodes[id] else { continue }
+            blob.position = memoNode.position
+            let r = CGFloat(memoNode.memo.radius) + 8  // +8 compensates threshold shrinkage
+            blob.path = CGPath(ellipseIn: CGRect(x: -r, y: -r, width: r * 2, height: r * 2), transform: nil)
+        }
+    }
+
+    private func applyRepulsion() {
+        let nodes = Array(memoNodes.values)
+        guard nodes.count > 1 else { return }
+
+        for i in 0..<nodes.count {
+            for j in (i+1)..<nodes.count {
+                let a = nodes[i]
+                let b = nodes[j]
+
+                // 接続済みペアはスキップ
+                guard !graph.edges.contains(where: {
+                    ($0.parentID == a.memo.id && $0.childID == b.memo.id) ||
+                    ($0.parentID == b.memo.id && $0.childID == a.memo.id)
+                }) else { continue }
+
+                let dx = b.position.x - a.position.x
+                let dy = b.position.y - a.position.y
+                let dist = max(hypot(dx, dy), 1)
+                let minSep = CGFloat(a.memo.radius + b.memo.radius) + 24
+
+                guard dist < minSep else { continue }
+
+                let push = (minSep - dist) * 0.05
+                let nx = dx / dist
+                let ny = dy / dist
+
+                if a !== draggedNode {
+                    a.position.x -= nx * push
+                    a.position.y -= ny * push
+                }
+                if b !== draggedNode {
+                    b.position.x += nx * push
+                    b.position.y += ny * push
+                }
+            }
+        }
     }
 
     // MARK: Touch Handling
@@ -261,17 +337,34 @@ final class GraphScene: SKScene {
         let last = sliceTrail[sliceTrail.count - 1]
         let prev = sliceTrail[sliceTrail.count - 2]
 
+        // Collect first — calling completion() synchronously would mutate edgeNodes
+        // while iterating it, causing a Swift precondition crash.
+        var cuts: [(EdgeNode, CGPoint)] = []
         for (_, edgeNode) in edgeNodes {
             guard let a = edgeNode.fromNode?.position,
                   let b = edgeNode.toNode?.position else { continue }
             if segmentsIntersect(prev, last, a, b) {
-                let edgeID = edgeNode.edge.id
-                edgeNode.cutAnimation {
-                    self.graph.disconnect(edgeID: edgeID)
-                    self.edgeNodes.removeValue(forKey: edgeID)
-                }
+                cuts.append((edgeNode, segmentIntersectionPoint(prev, last, a, b)))
             }
         }
+
+        for (edgeNode, cutPoint) in cuts {
+            let edgeID = edgeNode.edge.id
+            edgeNode.cutAnimation(at: cutPoint) {
+                self.graph.disconnect(edgeID: edgeID)
+                self.edgeNodes.removeValue(forKey: edgeID)
+            }
+        }
+    }
+
+    private func segmentIntersectionPoint(_ a: CGPoint, _ b: CGPoint,
+                                           _ c: CGPoint, _ d: CGPoint) -> CGPoint {
+        let denom = (d.y - c.y) * (b.x - a.x) - (d.x - c.x) * (b.y - a.y)
+        guard abs(denom) > 0.001 else {
+            return CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
+        }
+        let t = ((d.x - c.x) * (a.y - c.y) - (d.y - c.y) * (a.x - c.x)) / denom
+        return CGPoint(x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y))
     }
 
     private func endSlice() {

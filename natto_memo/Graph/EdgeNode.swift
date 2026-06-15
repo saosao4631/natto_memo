@@ -39,11 +39,68 @@ final class EdgeNode: SKShapeNode {
         return CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
     }
 
-    func cutAnimation(completion: @escaping () -> Void) {
-        let flash = SKAction.sequence([
-            .colorize(with: .red, colorBlendFactor: 1, duration: 0.08),
-            .fadeOut(withDuration: 0.15)
-        ])
-        run(flash) { completion() }
+    func cutAnimation(at cutPoint: CGPoint, completion: @escaping () -> Void) {
+        guard let from = fromNode, let to = toNode, let scene = parent else {
+            removeFromParent(); completion(); return
+        }
+
+        let posA = from.position
+        let posB = to.position
+        let boundA = circleEdge(center: posA, radius: CGFloat(from.memo.radius), toward: cutPoint)
+        let boundB = circleEdge(center: posB, radius: CGFloat(to.memo.radius), toward: cutPoint)
+
+        let col = strokeColor
+        let w = lineWidth
+
+        let stringA = makeString(color: col, width: w)
+        let stringB = makeString(color: col, width: w)
+        scene.addChild(stringA)
+        scene.addChild(stringB)
+
+        removeFromParent()
+
+        let dur: TimeInterval = 0.42
+
+        func animate(node: SKShapeNode, anchor: CGPoint, tail: CGPoint) {
+            let retract = SKAction.customAction(withDuration: dur * 0.82) { n, elapsed in
+                let t = min(elapsed / dur, 1)
+                let p = Self.snapEase(t)
+                let ex = tail.x + (anchor.x - tail.x) * p
+                let ey = tail.y + (anchor.y - tail.y) * p
+                let path = CGMutablePath()
+                path.move(to: anchor)
+                path.addLine(to: CGPoint(x: ex, y: ey))
+                (n as! SKShapeNode).path = path
+            }
+            let fade = SKAction.fadeOut(withDuration: dur * 0.18)
+            node.run(.sequence([retract, fade])) { node.removeFromParent() }
+        }
+
+        animate(node: stringA, anchor: boundA, tail: cutPoint)
+        animate(node: stringB, anchor: boundB, tail: cutPoint)
+
+        completion()
+    }
+
+    private func makeString(color: UIColor, width: CGFloat) -> SKShapeNode {
+        let n = SKShapeNode()
+        n.strokeColor = color
+        n.lineWidth = width
+        n.lineCap = .round
+        n.zPosition = zPosition
+        return n
+    }
+
+    private func circleEdge(center: CGPoint, radius: CGFloat, toward point: CGPoint) -> CGPoint {
+        let dx = point.x - center.x
+        let dy = point.y - center.y
+        let dist = max(hypot(dx, dy), 1)
+        return CGPoint(x: center.x + dx / dist * radius,
+                       y: center.y + dy / dist * radius)
+    }
+
+    // Fast snap with a small natto-like oscillation
+    private static func snapEase(_ t: CGFloat) -> CGFloat {
+        1 - exp(-6 * t) * cos(9 * t)
     }
 }
