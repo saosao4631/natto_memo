@@ -22,19 +22,20 @@ final class MemoNode: SKNode {
     required init?(coder: NSCoder) { fatalError() }
 
     private func setup() {
-        // Circle is invisible — the metaball layer in GraphScene renders the blob visuals
-        circle.fillColor = .clear
+        // Outline is handled by the outline metaball layer in GraphScene
+        circle.fillColor = UIColor(red: 0.18, green: 0.42, blue: 0.95, alpha: 0.82)
         circle.strokeColor = .clear
         circle.lineWidth = 0
         addChild(circle)
 
         label.fontSize = 13
         label.fontColor = .white
-        label.fontName = "Helvetica Neue"
+        label.fontName = "Helvetica Neue Medium"
         label.verticalAlignmentMode = .center
         label.horizontalAlignmentMode = .center
-        label.numberOfLines = 3
+        label.numberOfLines = 2
         label.preferredMaxLayoutWidth = CGFloat(memo.radius) * 1.4
+        label.zPosition = 1
         addChild(label)
 
         syncVisuals()
@@ -45,7 +46,14 @@ final class MemoNode: SKNode {
         let r = CGFloat(memo.radius)
         circle.path = CGPath(ellipseIn: CGRect(x: -r, y: -r, width: r * 2, height: r * 2), transform: nil)
         label.preferredMaxLayoutWidth = r * 1.4
-        label.text = memo.content.isEmpty ? "＋" : String(memo.content.prefix(40))
+        label.text = displayTitle()
+    }
+
+    private func displayTitle() -> String {
+        if !memo.title.isEmpty { return String(memo.title.prefix(18)) }
+        if memo.content.isEmpty { return "＋" }
+        let firstLine = memo.content.components(separatedBy: "\n").first ?? memo.content
+        return String(firstLine.prefix(18))
     }
 
     func applyPinchScale(_ scale: CGFloat, startRadius: Double) {
@@ -56,6 +64,32 @@ final class MemoNode: SKNode {
     func hitTestCircle(_ point: CGPoint) -> Bool {
         let r = CGFloat(memo.radius)
         return hypot(point.x - position.x, point.y - position.y) <= r
+    }
+
+    // MARK: Animations
+
+    func playAppearAnimation() {
+        xScale = 0.05; yScale = 0.05
+        let appear = SKAction.sequence([
+            SKAction.scale(to: 1.18, duration: 0.13),
+            SKAction.scale(to: 0.92, duration: 0.10),
+            SKAction.scale(to: 1.05, duration: 0.08),
+            SKAction.scale(to: 1.0,  duration: 0.05)
+        ])
+        run(appear)
+    }
+
+    func playTapAnimation() {
+        removeAction(forKey: "tap")
+        xScale = 1; yScale = 1
+        let bounce = SKAction.sequence([
+            SKAction.scale(to: 1.22, duration: 0.08),
+            SKAction.scale(to: 0.90, duration: 0.10),
+            SKAction.scale(to: 1.07, duration: 0.09),
+            SKAction.scale(to: 0.97, duration: 0.07),
+            SKAction.scale(to: 1.0,  duration: 0.05)
+        ])
+        run(bounce, withKey: "tap")
     }
 }
 

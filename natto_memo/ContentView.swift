@@ -1,12 +1,11 @@
 import SwiftUI
 import SpriteKit
 
-// Keeps the scene alive across ContentView re-renders (e.g. sidebar toggle)
 private final class SceneHolder: ObservableObject {
     var scene: GraphScene?
 
     func get(store: MemoStore, size: CGSize) -> GraphScene {
-        if let s = scene { return s }  // resizeFill handles size changes; don't override
+        if let s = scene { return s }
         let s = GraphScene(store: store)
         s.size = size
         s.scaleMode = .resizeFill
@@ -21,6 +20,7 @@ struct ContentView: View {
     @EnvironmentObject private var store: MemoStore
     @StateObject private var sceneHolder = SceneHolder()
     @State private var sidebarOpen = false
+    @State private var selectedMemo: Memo?
 
     var body: some View {
         GeometryReader { geo in
@@ -29,7 +29,7 @@ struct ContentView: View {
                 SpriteView(scene: sceneHolder.get(store: store, size: geo.size))
                     .ignoresSafeArea()
 
-                // 2. Left-edge swipe zone (20 pt wide, transparent)
+                // 2. Left-edge swipe zone
                 Color.clear
                     .frame(width: 20)
                     .contentShape(Rectangle())
@@ -44,7 +44,7 @@ struct ContentView: View {
                             }
                     )
 
-                // 3. Dim overlay & sidebar (conditional)
+                // 3. Dim overlay & sidebar
                 if sidebarOpen {
                     Color.black.opacity(0.45)
                         .ignoresSafeArea()
@@ -56,13 +56,13 @@ struct ContentView: View {
                         .transition(.opacity)
                         .zIndex(1)
 
-                    MemoListSidebar(graph: store.graph, isOpen: $sidebarOpen)
+                    MemoListSidebar(isOpen: $sidebarOpen)
                         .frame(width: min(geo.size.width * 0.78, 320))
                         .transition(.move(edge: .leading))
                         .zIndex(2)
                 }
 
-                // 4. Hamburger button – always on top
+                // 4. Hamburger button
                 VStack {
                     HStack {
                         Button {
@@ -86,13 +86,20 @@ struct ContentView: View {
                 .zIndex(3)
             }
         }
+        .sheet(item: $selectedMemo) { memo in
+            MemoDetailView(memo: memo)
+                .environmentObject(store)
+        }
+        .onReceive(store.memoTapPublisher) { memo in
+            selectedMemo = memo
+        }
     }
 }
 
 // MARK: - MemoListSidebar
 
 struct MemoListSidebar: View {
-    @ObservedObject var graph: MemoGraph
+    @EnvironmentObject private var store: MemoStore
     @Binding var isOpen: Bool
 
     var body: some View {
@@ -103,6 +110,29 @@ struct MemoListSidebar: View {
                     .font(.title3.bold())
                     .foregroundStyle(.white)
                 Spacer()
+                // 新規作成
+                Button {
+                    let memo = Memo(
+                        title: "",
+                        content: "",
+                        positionX: Double.random(in: 120...280),
+                        positionY: Double.random(in: 300...600),
+                        radius: 55
+                    )
+                    store.graph.addMemo(memo)
+                    store.memoTapPublisher.send(memo)
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                        isOpen = false
+                    }
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(.white)
+                        .frame(width: 30, height: 30)
+                        .background(.white.opacity(0.12))
+                        .clipShape(Circle())
+                }
+                // 閉じる
                 Button {
                     withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
                         isOpen = false
@@ -121,7 +151,7 @@ struct MemoListSidebar: View {
 
             Divider().overlay(Color.white.opacity(0.15))
 
-            if graph.memos.isEmpty {
+            if store.graph.memos.isEmpty {
                 Spacer()
                 Text("メモがありません")
                     .foregroundStyle(.white.opacity(0.4))
@@ -130,8 +160,25 @@ struct MemoListSidebar: View {
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0) {
-                        ForEach(graph.memos) { memo in
+                        ForEach(store.graph.memos) { memo in
                             MemoListRow(memo: memo)
+                                .contentShape(Rectangle())
+                                .onTapGesture {
+                                    store.memoTapPublisher.send(memo)
+                                    withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                                        isOpen = false
+                                    }
+                                }
+                                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                    Button(role: .destructive) {
+                                        store.graph.memos.removeAll { $0.id == memo.id }
+                                        store.graph.edges.removeAll {
+                                            $0.parentID == memo.id || $0.childID == memo.id
+                                        }
+                                    } label: {
+                                        Label("削除", systemImage: "trash")
+                                    }
+                                }
                             Divider().overlay(Color.white.opacity(0.08))
                         }
                     }
@@ -153,12 +200,25 @@ private struct MemoListRow: View {
             Circle()
                 .fill(.white.opacity(0.25))
                 .frame(width: 7, height: 7)
-            Text(memo.content.isEmpty ? "（空のメモ）" : memo.content)
-                .foregroundStyle(memo.content.isEmpty ? .white.opacity(0.3) : .white.opacity(0.88))
-                .font(.body)
-                .lineLimit(2)
-                .multilineTextAlignment(.leading)
+            VStack(alignment: .leading, spacing: 2) {
+                let displayTitle = memo.title.isEmpty
+                    ? (memo.content.components(separatedBy: "\n").first ?? "")
+                    : memo.title
+                Text(displayTitle.isEmpty ? "（空のメモ）" : displayTitle)
+                    .foregroundStyle(displayTitle.isEmpty ? .white.opacity(0.3) : .white.opacity(0.92))
+                    .font(.body.weight(.medium))
+                    .lineLimit(1)
+                if !memo.title.isEmpty, !memo.content.isEmpty {
+                    Text(memo.content)
+                        .foregroundStyle(.white.opacity(0.5))
+                        .font(.caption)
+                        .lineLimit(1)
+                }
+            }
             Spacer()
+            Image(systemName: "chevron.right")
+                .font(.caption)
+                .foregroundStyle(.white.opacity(0.3))
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)

@@ -3,6 +3,20 @@ import UIKit
 import Combine
 import CoreImage
 
+// Chains GaussianBlur + high-contrast to produce metaball threshold outlines
+private final class OutlineMetaballFilter: CIFilter {
+    @objc var inputImage: CIImage?
+    override var outputImage: CIImage? {
+        guard let input = inputImage else { return nil }
+        return input
+            .applyingFilter("CIGaussianBlur",    parameters: ["inputRadius": 9.0])
+            .applyingFilter("CIColorControls",   parameters: [
+                "inputContrast":   28.0,
+                "inputBrightness": -0.22,
+                "inputSaturation": 0.0
+            ])
+    }
+}
 
 // MARK: - GraphScene
 
@@ -14,16 +28,16 @@ final class GraphScene: SKScene {
     private var edgeNodes: [UUID: EdgeNode] = [:]
     private var cancellables: Set<AnyCancellable> = []
 
-    // Single blur layer for blob rendering (avoiding nested SKEffectNode instability)
-    private let blobLayer: SKEffectNode = {
+    // White blobs behind fill circles — merges into joint outline when circles touch
+    private let outlineLayer: SKEffectNode = {
         let n = SKEffectNode()
-        n.filter = CIFilter(name: "CIGaussianBlur", parameters: ["inputRadius": 16.0])
+        n.filter = OutlineMetaballFilter()
         n.shouldEnableEffects = true
         n.shouldRasterize = false
-        n.zPosition = -5
+        n.zPosition = 0
         return n
     }()
-    private var blobNodes: [UUID: SKShapeNode] = [:]
+    private var outlineBlobNodes: [UUID: SKShapeNode] = [:]
 
     // Drag state
     private var draggedNode: MemoNode?
@@ -35,7 +49,7 @@ final class GraphScene: SKScene {
     private var pinchTargetNode: MemoNode?
     private var pinchStartRadius: Double = 0
 
-    // Slice state (1-finger fast swipe over empty space)
+    // Slice state
     private var sliceTrail: [CGPoint] = []
     private var sliceLine: SKShapeNode?
     private var isSlicing = false
@@ -52,7 +66,7 @@ final class GraphScene: SKScene {
     required init?(coder: NSCoder) { fatalError() }
 
     override func didMove(to view: SKView) {
-        addChild(blobLayer)
+        addChild(outlineLayer)          // outline layer first (bottom)
         rebuildScene()
         graph.objectWillChange
             .receive(on: RunLoop.main)
@@ -61,44 +75,43 @@ final class GraphScene: SKScene {
     }
 
     private func rebuildScene() {
-        syncBlobNodes()
+        syncOutlineBlobs()
         syncMemoNodes()
         syncEdgeNodes()
     }
 
-    private func syncBlobNodes() {
+    // MARK: Outline metaball layer
+
+    private func syncOutlineBlobs() {
         let currentIDs = Set(graph.memos.map(\.id))
-        for id in Set(blobNodes.keys).subtracting(currentIDs) {
-            blobNodes[id]?.removeFromParent()
-            blobNodes.removeValue(forKey: id)
+        for id in Set(outlineBlobNodes.keys).subtracting(currentIDs) {
+            outlineBlobNodes[id]?.removeFromParent()
+            outlineBlobNodes.removeValue(forKey: id)
         }
-        for memo in graph.memos where blobNodes[memo.id] == nil {
+        for memo in graph.memos where outlineBlobNodes[memo.id] == nil {
             let blob = SKShapeNode()
-            blob.fillColor = UIColor.systemBlue.withAlphaComponent(0.72)
+            blob.fillColor = UIColor(white: 0.93, alpha: 1.0)
             blob.strokeColor = .clear
-            blob.lineWidth = 0
-            blobLayer.addChild(blob)
-            blobNodes[memo.id] = blob
+            outlineLayer.addChild(blob)
+            outlineBlobNodes[memo.id] = blob
         }
     }
 
+    // MARK: Memo & Edge nodes
+
     private func syncMemoNodes() {
         let currentIDs = Set(graph.memos.map(\.id))
-        let renderedIDs = Set(memoNodes.keys)
-
-        // Remove deleted
-        for id in renderedIDs.subtracting(currentIDs) {
+        for id in Set(memoNodes.keys).subtracting(currentIDs) {
             memoNodes[id]?.removeFromParent()
             memoNodes.removeValue(forKey: id)
         }
-
-        // Add new / update existing
         for memo in graph.memos {
             if let node = memoNodes[memo.id] {
-                node.memo = memo  // refresh radius & text; position managed by drag/repulsion
+                node.memo = memo
             } else {
                 let node = MemoNode(memo: memo)
                 node.position = CGPoint(x: memo.positionX, y: memo.positionY)
+                node.zPosition = 1   // above outline layer
                 addChild(node)
                 memoNodes[memo.id] = node
             }
@@ -107,13 +120,10 @@ final class GraphScene: SKScene {
 
     private func syncEdgeNodes() {
         let currentIDs = Set(graph.edges.map(\.id))
-        let renderedIDs = Set(edgeNodes.keys)
-
-        for id in renderedIDs.subtracting(currentIDs) {
+        for id in Set(edgeNodes.keys).subtracting(currentIDs) {
             edgeNodes[id]?.removeFromParent()
             edgeNodes.removeValue(forKey: id)
         }
-
         for edge in graph.edges {
             guard edgeNodes[edge.id] == nil,
                   let fromNode = memoNodes[edge.parentID],
@@ -127,51 +137,12 @@ final class GraphScene: SKScene {
 
     override func update(_ currentTime: TimeInterval) {
         edgeNodes.values.forEach { $0.refresh() }
-        applyRepulsion()
-        // Keep blob layer in sync with live node positions/sizes
+        // Keep outline blobs in sync with live node positions/sizes
         for (id, memoNode) in memoNodes {
-            guard let blob = blobNodes[id] else { continue }
+            guard let blob = outlineBlobNodes[id] else { continue }
             blob.position = memoNode.position
-            let r = CGFloat(memoNode.memo.radius) + 8  // +8 compensates threshold shrinkage
+            let r = CGFloat(memoNode.memo.radius) + 6
             blob.path = CGPath(ellipseIn: CGRect(x: -r, y: -r, width: r * 2, height: r * 2), transform: nil)
-        }
-    }
-
-    private func applyRepulsion() {
-        let nodes = Array(memoNodes.values)
-        guard nodes.count > 1 else { return }
-
-        for i in 0..<nodes.count {
-            for j in (i+1)..<nodes.count {
-                let a = nodes[i]
-                let b = nodes[j]
-
-                // 接続済みペアはスキップ
-                guard !graph.edges.contains(where: {
-                    ($0.parentID == a.memo.id && $0.childID == b.memo.id) ||
-                    ($0.parentID == b.memo.id && $0.childID == a.memo.id)
-                }) else { continue }
-
-                let dx = b.position.x - a.position.x
-                let dy = b.position.y - a.position.y
-                let dist = max(hypot(dx, dy), 1)
-                let minSep = CGFloat(a.memo.radius + b.memo.radius) + 24
-
-                guard dist < minSep else { continue }
-
-                let push = (minSep - dist) * 0.05
-                let nx = dx / dist
-                let ny = dy / dist
-
-                if a !== draggedNode {
-                    a.position.x -= nx * push
-                    a.position.y -= ny * push
-                }
-                if b !== draggedNode {
-                    b.position.x += nx * push
-                    b.position.y += ny * push
-                }
-            }
         }
     }
 
@@ -193,7 +164,6 @@ final class GraphScene: SKScene {
             draggedNode = node
             dragOffset = CGPoint(x: node.position.x - loc.x, y: node.position.y - loc.y)
         } else {
-            // Will determine slice vs canvas-pan on move
             sliceTrail = [loc]
         }
     }
@@ -215,11 +185,8 @@ final class GraphScene: SKScene {
             return
         }
 
-        // Slice mode: accumulate trail
         sliceTrail.append(loc)
-        if sliceTrail.count >= 3 {
-            isSlicing = true
-        }
+        if sliceTrail.count >= 3 { isSlicing = true }
         if isSlicing {
             updateSliceVisual()
             detectEdgeCuts()
@@ -230,9 +197,7 @@ final class GraphScene: SKScene {
         guard let allTouches = event?.allTouches else { return }
         let remainingTouches = allTouches.filter { $0.phase != .ended && $0.phase != .cancelled }
 
-        if remainingTouches.isEmpty {
-            endPinch()
-        }
+        if remainingTouches.isEmpty { endPinch() }
 
         guard let touch = touches.first else { return }
         let loc = touch.location(in: self)
@@ -241,7 +206,6 @@ final class GraphScene: SKScene {
             finalizeDrag(node: dragged, at: loc)
             draggedNode = nil
         } else if !isSlicing, sliceTrail.count <= 2 {
-            // Short tap → create/edit
             handleTap(at: loc)
         }
 
@@ -257,16 +221,20 @@ final class GraphScene: SKScene {
     // MARK: Drag & Connect
 
     private func finalizeDrag(node: MemoNode, at loc: CGPoint) {
-        // Persist position
         node.memo.positionX = Double(node.position.x)
         node.memo.positionY = Double(node.position.y)
         graph.updateMemo(node.memo)
 
-        // Check drop target
-        guard let target = memoNodeAt(loc), target !== node else { return }
+        guard let target = memoNodeAt(loc), target !== node else {
+            node.run(.sequence([
+                .scale(to: 1.08, duration: 0.07),
+                .scale(to: 0.96, duration: 0.08),
+                .scale(to: 1.0,  duration: 0.05)
+            ]))
+            return
+        }
         graph.connect(parent: target.memo.id, child: node.memo.id)
 
-        // Snap child to edge of parent
         let dx = node.position.x - target.position.x
         let dy = node.position.y - target.position.y
         let dist = hypot(dx, dy)
@@ -292,7 +260,10 @@ final class GraphScene: SKScene {
         pinchStartDistance = hypot(b.x - a.x, b.y - a.y)
         let mid = CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
         pinchTargetNode = memoNodeAt(mid)
-            ?? memoNodes.values.min(by: { hypot($0.position.x - mid.x, $0.position.y - mid.y) < hypot($1.position.x - mid.x, $1.position.y - mid.y) })
+            ?? memoNodes.values.min(by: {
+                hypot($0.position.x - mid.x, $0.position.y - mid.y) <
+                hypot($1.position.x - mid.x, $1.position.y - mid.y)
+            })
         pinchStartRadius = pinchTargetNode?.memo.radius ?? 0
         pinchTouches = Array(allTouches.prefix(2))
     }
@@ -303,14 +274,11 @@ final class GraphScene: SKScene {
         let b = allTouches[1].location(in: self)
         let currentDistance = hypot(b.x - a.x, b.y - a.y)
         guard pinchStartDistance > 0 else { return }
-        let scale = currentDistance / pinchStartDistance
-        node.applyPinchScale(scale, startRadius: pinchStartRadius)
+        node.applyPinchScale(currentDistance / pinchStartDistance, startRadius: pinchStartRadius)
     }
 
     private func endPinch() {
-        if let node = pinchTargetNode {
-            graph.updateMemo(node.memo)
-        }
+        if let node = pinchTargetNode { graph.updateMemo(node.memo) }
         pinchTargetNode = nil
         pinchTouches = []
     }
@@ -337,8 +305,6 @@ final class GraphScene: SKScene {
         let last = sliceTrail[sliceTrail.count - 1]
         let prev = sliceTrail[sliceTrail.count - 2]
 
-        // Collect first — calling completion() synchronously would mutate edgeNodes
-        // while iterating it, causing a Swift precondition crash.
         var cuts: [(EdgeNode, CGPoint)] = []
         for (_, edgeNode) in edgeNodes {
             guard let a = edgeNode.fromNode?.position,
@@ -347,7 +313,6 @@ final class GraphScene: SKScene {
                 cuts.append((edgeNode, segmentIntersectionPoint(prev, last, a, b)))
             }
         }
-
         for (edgeNode, cutPoint) in cuts {
             let edgeID = edgeNode.edge.id
             edgeNode.cutAnimation(at: cutPoint) {
@@ -376,13 +341,17 @@ final class GraphScene: SKScene {
         isSlicing = false
     }
 
-    // MARK: Tap → Edit
+    // MARK: Tap → open detail
 
     private func handleTap(at loc: CGPoint) {
         if let node = memoNodeAt(loc) {
-            presentEditor(for: node.memo)
+            node.playTapAnimation()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.20) { [weak self] in
+                self?.store.memoTapPublisher.send(node.memo)
+            }
         } else {
             let memo = Memo(
+                title: "",
                 content: "",
                 positionX: Double(loc.x),
                 positionY: Double(loc.y),
@@ -390,46 +359,14 @@ final class GraphScene: SKScene {
             )
             graph.addMemo(memo)
             syncMemoNodes()
+            syncOutlineBlobs()
             if let node = memoNodes[memo.id] {
-                node.run(.sequence([
-                    .scale(to: 0.1, duration: 0),
-                    .scale(to: 1.05, duration: 0.15),
-                    .scale(to: 1.0, duration: 0.08)
-                ]))
-                presentEditor(for: node.memo)
+                node.playAppearAnimation()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) { [weak self] in
+                    self?.store.memoTapPublisher.send(memo)
+                }
             }
         }
-    }
-
-    // MARK: Memo Editor
-
-    private func presentEditor(for memo: Memo) {
-        guard let vc = view?.window?.rootViewController else { return }
-        let alert = UIAlertController(title: "メモ", message: nil, preferredStyle: .alert)
-        alert.addTextField {
-            $0.text = memo.content
-            $0.placeholder = "メモを入力..."
-            $0.returnKeyType = .done
-        }
-        alert.addAction(UIAlertAction(title: "保存", style: .default) { [weak self] _ in
-            var updated = memo
-            updated.content = alert.textFields?.first?.text ?? ""
-            self?.graph.updateMemo(updated)
-            self?.memoNodes[memo.id]?.memo = updated
-        })
-        alert.addAction(UIAlertAction(title: "削除", style: .destructive) { [weak self] _ in
-            self?.deleteMemo(id: memo.id)
-        })
-        alert.addAction(UIAlertAction(title: "キャンセル", style: .cancel))
-        vc.present(alert, animated: true)
-    }
-
-    private func deleteMemo(id: UUID) {
-        graph.memos.removeAll { $0.id == id }
-        graph.edges.removeAll { $0.parentID == id || $0.childID == id }
-        memoNodes[id]?.removeFromParent()
-        memoNodes.removeValue(forKey: id)
-        syncEdgeNodes()
     }
 
     // MARK: Helpers
@@ -440,10 +377,8 @@ final class GraphScene: SKScene {
 
     private func segmentsIntersect(_ a: CGPoint, _ b: CGPoint,
                                    _ c: CGPoint, _ d: CGPoint) -> Bool {
-        let d1 = cross(c, d, a)
-        let d2 = cross(c, d, b)
-        let d3 = cross(a, b, c)
-        let d4 = cross(a, b, d)
+        let d1 = cross(c, d, a), d2 = cross(c, d, b)
+        let d3 = cross(a, b, c), d4 = cross(a, b, d)
         return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) &&
                ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))
     }
@@ -452,4 +387,3 @@ final class GraphScene: SKScene {
         (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
     }
 }
-

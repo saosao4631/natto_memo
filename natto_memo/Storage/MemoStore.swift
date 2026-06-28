@@ -3,6 +3,8 @@ import Combine
 
 class MemoStore: ObservableObject {
     let graph = MemoGraph()
+    let memoTapPublisher = PassthroughSubject<Memo, Never>()
+
     private var cancellables: Set<AnyCancellable> = []
 
     private let saveURL: URL = FileManager.default
@@ -36,8 +38,8 @@ class MemoStore: ObservableObject {
     }
 
     private func seedInitialData() {
-        graph.addMemo(Memo(content: "最初のメモ", positionX: 200, positionY: 400, radius: 60))
-        graph.addMemo(Memo(content: "アイデア", positionX: 380, positionY: 250, radius: 45))
+        graph.addMemo(Memo(title: "最初のメモ", content: "", positionX: 200, positionY: 400, radius: 60))
+        graph.addMemo(Memo(title: "アイデア",  content: "", positionX: 380, positionY: 250, radius: 45))
     }
 }
 
