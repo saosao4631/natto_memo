@@ -1,0 +1,193 @@
+import Foundation
+import CoreGraphics
+
+/// フォルダグラフの状態管理と JSON 永続化。
+/// 保存先 URL を差し替えられるので単体テスト可能。
+@MainActor
+final class GraphStore: ObservableObject {
+    @Published private(set) var nodes: [FolderNode] = []
+    @Published private(set) var links: [FolderLink] = []
+
+    private let fileURL: URL
+    private var saveTask: Task<Void, Never>?
+
+    init(fileURL: URL? = nil, seedIfEmpty: Bool = true) {
+        self.fileURL = fileURL ?? FileManager.default
+            .urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("natto_graph_v2.json")
+        load()
+        if nodes.isEmpty && seedIfEmpty {
+            seed()
+            saveNow()
+        }
+    }
+
+    // MARK: - 参照
+
+    func node(_ id: UUID) -> FolderNode? {
+        nodes.first { $0.id == id }
+    }
+
+    func neighbors(of id: UUID) -> Set<UUID> {
+        var result: Set<UUID> = []
+        for link in links {
+            if link.from == id { result.insert(link.to) }
+            if link.to == id { result.insert(link.from) }
+        }
+        return result
+    }
+
+    func degree(of id: UUID) -> Int {
+        links.reduce(0) { $0 + ((($1.from == id) || ($1.to == id)) ? 1 : 0) }
+    }
+
+    func children(of id: UUID) -> [FolderNode] {
+        let childIDs = links.filter { $0.from == id }.map(\.to)
+        return childIDs.compactMap { node($0) }
+    }
+
+    func parents(of id: UUID) -> [FolderNode] {
+        let parentIDs = links.filter { $0.to == id }.map(\.from)
+        return parentIDs.compactMap { node($0) }
+    }
+
+    var edgePairs: [(UUID, UUID)] {
+        links.map { ($0.from, $0.to) }
+    }
+
+    // MARK: - 変更
+
+    @discardableResult
+    func addNode(title: String, note: String = "", at point: CGPoint, parent: UUID? = nil) -> FolderNode {
+        let colorIndex: Int
+        if let parent, let parentNode = node(parent) {
+            colorIndex = parentNode.colorIndex
+        } else {
+            colorIndex = nodes.count % 6
+        }
+        let newNode = FolderNode(
+            title: title,
+            note: note,
+            colorIndex: colorIndex,
+            x: point.x + .random(in: -20...20),
+            y: point.y + .random(in: -20...20)
+        )
+        nodes.append(newNode)
+        if let parent {
+            links.append(FolderLink(from: parent, to: newNode.id))
+        }
+        scheduleSave()
+        return newNode
+    }
+
+    func updateNode(_ id: UUID, title: String? = nil, note: String? = nil, colorIndex: Int? = nil) {
+        guard let index = nodes.firstIndex(where: { $0.id == id }) else { return }
+        if let title { nodes[index].title = title }
+        if let note { nodes[index].note = note }
+        if let colorIndex { nodes[index].colorIndex = colorIndex }
+        nodes[index].updatedAt = .now
+        scheduleSave()
+    }
+
+    func deleteNode(_ id: UUID) {
+        nodes.removeAll { $0.id == id }
+        links.removeAll { $0.from == id || $0.to == id }
+        scheduleSave()
+    }
+
+    /// 親子リンクを張る。自己リンク・重複(向き問わず)は無視。
+    @discardableResult
+    func linkNodes(parent: UUID, child: UUID) -> Bool {
+        guard parent != child,
+              node(parent) != nil, node(child) != nil,
+              !links.contains(where: {
+                  ($0.from == parent && $0.to == child) || ($0.from == child && $0.to == parent)
+              })
+        else { return false }
+        links.append(FolderLink(from: parent, to: child))
+        scheduleSave()
+        return true
+    }
+
+    func unlink(_ linkID: UUID) {
+        links.removeAll { $0.id == linkID }
+        scheduleSave()
+    }
+
+    /// レイアウトが静止したときに座標をまとめて書き戻す
+    func commitPositions(_ positions: [UUID: CGPoint]) {
+        var changed = false
+        for index in nodes.indices {
+            guard let p = positions[nodes[index].id] else { continue }
+            if abs(nodes[index].x - p.x) > 0.5 || abs(nodes[index].y - p.y) > 0.5 {
+                nodes[index].x = p.x
+                nodes[index].y = p.y
+                changed = true
+            }
+        }
+        if changed { scheduleSave() }
+    }
+
+    // MARK: - 検索
+
+    func matches(query: String) -> Set<UUID> {
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !q.isEmpty else { return [] }
+        return Set(
+            nodes
+                .filter { $0.title.lowercased().contains(q) || $0.note.lowercased().contains(q) }
+                .map(\.id)
+        )
+    }
+
+    // MARK: - 永続化
+
+    func saveNow() {
+        saveTask?.cancel()
+        let document = GraphDocument(nodes: nodes, links: links)
+        do {
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .iso8601
+            let data = try encoder.encode(document)
+            try data.write(to: fileURL, options: .atomic)
+        } catch {
+            // 保存失敗はアプリを止めるほどではないのでログのみ
+            print("GraphStore save failed: \(error)")
+        }
+    }
+
+    private func scheduleSave() {
+        saveTask?.cancel()
+        saveTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            guard !Task.isCancelled else { return }
+            self?.saveNow()
+        }
+    }
+
+    private func load() {
+        guard let data = try? Data(contentsOf: fileURL) else { return }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        guard let document = try? decoder.decode(GraphDocument.self, from: data) else { return }
+        nodes = document.nodes
+        links = document.links
+    }
+
+    // MARK: - 初期データ
+
+    private func seed() {
+        let root = addNode(title: "natto memo", note: "ダブルタップで新しいフォルダを作れます", at: .zero)
+        let ideas = addNode(title: "アイデア", at: CGPoint(x: -140, y: -80), parent: root.id)
+        let work = addNode(title: "仕事", at: CGPoint(x: 150, y: -60), parent: root.id)
+        let hobby = addNode(title: "趣味", at: CGPoint(x: 0, y: 160), parent: root.id)
+        // ブランチごとに色を分ける(子は作成時に親の色を継承する)
+        updateNode(ideas.id, colorIndex: 1)
+        updateNode(work.id, colorIndex: 3)
+        updateNode(hobby.id, colorIndex: 2)
+        addNode(title: "アプリ構想", at: CGPoint(x: -240, y: -160), parent: ideas.id)
+        addNode(title: "TODO", at: CGPoint(x: 260, y: -140), parent: work.id)
+        addNode(title: "読みたい本", at: CGPoint(x: -90, y: 260), parent: hobby.id)
+        addNode(title: "音楽", at: CGPoint(x: 110, y: 250), parent: hobby.id)
+    }
+}

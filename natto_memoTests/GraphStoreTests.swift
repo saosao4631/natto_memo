@@ -1,0 +1,141 @@
+import XCTest
+@testable import natto_memo
+
+@MainActor
+final class GraphStoreTests: XCTestCase {
+    private var tempURL: URL!
+
+    override func setUp() {
+        super.setUp()
+        tempURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("natto_test_\(UUID().uuidString).json")
+    }
+
+    override func tearDown() {
+        try? FileManager.default.removeItem(at: tempURL)
+        super.tearDown()
+    }
+
+    private func makeStore(seed: Bool = false) -> GraphStore {
+        GraphStore(fileURL: tempURL, seedIfEmpty: seed)
+    }
+
+    // MARK: - CRUD
+
+    func testAddNodeWithoutParent() {
+        let store = makeStore()
+        let node = store.addNode(title: "ルート", at: CGPoint(x: 10, y: 20))
+
+        XCTAssertEqual(store.nodes.count, 1)
+        XCTAssertEqual(node.title, "ルート")
+        XCTAssertTrue(store.links.isEmpty)
+    }
+
+    func testAddChildCreatesLink() {
+        let store = makeStore()
+        let parent = store.addNode(title: "親", at: .zero)
+        let child = store.addNode(title: "子", at: .zero, parent: parent.id)
+
+        XCTAssertEqual(store.links.count, 1)
+        XCTAssertEqual(store.children(of: parent.id).map(\.id), [child.id])
+        XCTAssertEqual(store.parents(of: child.id).map(\.id), [parent.id])
+        XCTAssertEqual(child.colorIndex, parent.colorIndex, "子は親の色を継承する")
+    }
+
+    func testUpdateNode() {
+        let store = makeStore()
+        let node = store.addNode(title: "旧タイトル", at: .zero)
+        store.updateNode(node.id, title: "新タイトル", note: "本文", colorIndex: 3)
+
+        let updated = store.node(node.id)!
+        XCTAssertEqual(updated.title, "新タイトル")
+        XCTAssertEqual(updated.note, "本文")
+        XCTAssertEqual(updated.colorIndex, 3)
+        XCTAssertGreaterThanOrEqual(updated.updatedAt, updated.createdAt)
+    }
+
+    func testDeleteNodeRemovesLinksButKeepsChildren() {
+        let store = makeStore()
+        let parent = store.addNode(title: "親", at: .zero)
+        let child = store.addNode(title: "子", at: .zero, parent: parent.id)
+
+        store.deleteNode(parent.id)
+
+        XCTAssertNil(store.node(parent.id))
+        XCTAssertNotNil(store.node(child.id), "子フォルダ自体は残る")
+        XCTAssertTrue(store.links.isEmpty, "関係するリンクは消える")
+    }
+
+    // MARK: - リンク
+
+    func testLinkRejectsSelfAndDuplicates() {
+        let store = makeStore()
+        let a = store.addNode(title: "A", at: .zero)
+        let b = store.addNode(title: "B", at: .zero)
+
+        XCTAssertFalse(store.linkNodes(parent: a.id, child: a.id), "自己リンクは不可")
+        XCTAssertTrue(store.linkNodes(parent: a.id, child: b.id))
+        XCTAssertFalse(store.linkNodes(parent: a.id, child: b.id), "重複リンクは不可")
+        XCTAssertFalse(store.linkNodes(parent: b.id, child: a.id), "逆向きの重複も不可")
+        XCTAssertEqual(store.links.count, 1)
+    }
+
+    func testNeighborsAndDegree() {
+        let store = makeStore()
+        let hub = store.addNode(title: "ハブ", at: .zero)
+        let a = store.addNode(title: "A", at: .zero, parent: hub.id)
+        let b = store.addNode(title: "B", at: .zero, parent: hub.id)
+
+        XCTAssertEqual(store.degree(of: hub.id), 2)
+        XCTAssertEqual(store.degree(of: a.id), 1)
+        XCTAssertEqual(store.neighbors(of: hub.id), [a.id, b.id])
+    }
+
+    // MARK: - 検索
+
+    func testSearchMatchesTitleAndNote() {
+        let store = makeStore()
+        let byTitle = store.addNode(title: "買い物リスト", at: .zero)
+        let byNote = store.addNode(title: "その他", note: "買い物メモ", at: .zero)
+        store.addNode(title: "無関係", at: .zero)
+
+        let hits = store.matches(query: "買い物")
+        XCTAssertEqual(hits, [byTitle.id, byNote.id])
+        XCTAssertTrue(store.matches(query: "  ").isEmpty, "空白のみの検索はヒットなし")
+    }
+
+    // MARK: - 永続化
+
+    func testSaveAndLoadRoundTrip() {
+        let store = makeStore()
+        let parent = store.addNode(title: "永続化テスト", note: "内容", at: CGPoint(x: 12, y: -34))
+        store.addNode(title: "子", at: .zero, parent: parent.id)
+        store.saveNow()
+
+        let reloaded = GraphStore(fileURL: tempURL, seedIfEmpty: false)
+        XCTAssertEqual(reloaded.nodes.count, 2)
+        XCTAssertEqual(reloaded.links.count, 1)
+        XCTAssertEqual(reloaded.node(parent.id)?.title, "永続化テスト")
+        XCTAssertEqual(reloaded.node(parent.id)?.note, "内容")
+    }
+
+    func testCommitPositionsPersistsCoordinates() {
+        let store = makeStore()
+        let node = store.addNode(title: "位置", at: .zero)
+        store.commitPositions([node.id: CGPoint(x: 111, y: -222)])
+        store.saveNow()
+
+        let reloaded = GraphStore(fileURL: tempURL, seedIfEmpty: false)
+        XCTAssertEqual(reloaded.node(node.id)?.x ?? 0, 111, accuracy: 0.001)
+        XCTAssertEqual(reloaded.node(node.id)?.y ?? 0, -222, accuracy: 0.001)
+    }
+
+    func testSeedCreatesInitialGraph() {
+        let store = makeStore(seed: true)
+        XCTAssertFalse(store.nodes.isEmpty, "初回起動はサンプルデータを生成する")
+        XCTAssertFalse(store.links.isEmpty)
+
+        let reloaded = GraphStore(fileURL: tempURL, seedIfEmpty: true)
+        XCTAssertEqual(reloaded.nodes.count, store.nodes.count, "2回目以降は再シードしない")
+    }
+}

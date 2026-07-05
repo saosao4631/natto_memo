@@ -7,20 +7,29 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		0079773A4F99C9D355B75DA0 /* MemoGraph.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98747CA65EC129EACC1821C6 /* MemoGraph.swift */; };
-		392E5568519AF3A868A221E7 /* MemoNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58DCCDCCCD2BEDD289508DA /* MemoNode.swift */; };
-		45E2A2119C7A2F4F90B2B358 /* EdgeNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FB59D78CF8FFC6F3632E5EE /* EdgeNode.swift */; };
-		66D2A8A8415237931310CCC7 /* GraphScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = D532D1AEEF9DF15B0AC40D6E /* GraphScene.swift */; };
-		770E99EFD68B44882D0CD24A /* Memo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5913D18CC3E392940AA1D915 /* Memo.swift */; };
+		005F0A1A046A7FD3B1B1A80A /* ForceLayoutEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5849A97B5EFADFEBFCD96635 /* ForceLayoutEngineTests.swift */; };
+		58F18199ABB5A2514C753928 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31A4C0DC2395B8C2DA38D424 /* RootView.swift */; };
+		5FDB8F2E51803BD1CFAA2B13 /* ForceLayoutEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DCFA6778442E1331A97CBFC /* ForceLayoutEngine.swift */; };
+		653B149331DDD6DB4F7A751E /* ModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA8F99E42826C4F65CFDAF09 /* ModelTests.swift */; };
+		66798C6B7826D4B8A066CC18 /* GraphStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 831F08F435A3F5AC42BE9A75 /* GraphStore.swift */; };
+		68457F20BD5FF9573C518D30 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77F928B2D3E858916644A05E /* Theme.swift */; };
+		73A96F5BC5DDDE4480B647CB /* NattoMemoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84A55DE0556CA548EA527F24 /* NattoMemoApp.swift */; };
+		77C394AB2279DA3BFD6A04D1 /* FolderNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4124054E901D69D1D47C0B3D /* FolderNode.swift */; };
+		78E90943580137360EC1AA1F /* NodeDetailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26367E829069880C2A4C6071 /* NodeDetailSheet.swift */; };
+		7A24FB5739D7212732D885C6 /* NattoMemoUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A259515B7817DED133CA2391 /* NattoMemoUITests.swift */; };
 		97D6B9C3EC3E7EE7670FB2F2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 366FD6B0C501BDEBB77A7610 /* Assets.xcassets */; };
-		BECAFD2DCC68BA09B58BB7E6 /* natto_memoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB88B207484D00833F53172D /* natto_memoTests.swift */; };
-		D16904C15E235A4AE90CF889 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22EF45CBA09AF43C185D5014 /* ContentView.swift */; };
-		D6D833E9B0518DBD34610068 /* natto_memoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B58DE2600FA3880A1FE2C13 /* natto_memoApp.swift */; };
-		E3B338B6B21D1260F3B3A452 /* MemoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A733329D3C498B2AC6603620 /* MemoStore.swift */; };
-		FA1234560000000000000001 /* MemoDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA1234560000000000000002 /* MemoDetailView.swift */; };
+		9F25FA9D1AB6DBC928F5DA83 /* GraphStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C1D9CC3CA47EBD418B7F32E /* GraphStoreTests.swift */; };
+		E23CA7E1873775C938D532E3 /* GraphCanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9965A46074F6B7BBD7F52AE /* GraphCanvasView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		4E9A71F3230F412CE944BE5F /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D37C2D2E47C0DBE6CBE806FF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BAA2CCE3C3FD1DD41BB24C5E;
+			remoteInfo = natto_memo;
+		};
 		A23BDE2C7DA35F86EB52F5D8 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = D37C2D2E47C0DBE6CBE806FF /* Project object */;
@@ -31,29 +40,42 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		22EF45CBA09AF43C185D5014 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		0DCFA6778442E1331A97CBFC /* ForceLayoutEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForceLayoutEngine.swift; sourceTree = "<group>"; };
+		26367E829069880C2A4C6071 /* NodeDetailSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NodeDetailSheet.swift; sourceTree = "<group>"; };
+		31A4C0DC2395B8C2DA38D424 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		366FD6B0C501BDEBB77A7610 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		3FB59D78CF8FFC6F3632E5EE /* EdgeNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EdgeNode.swift; sourceTree = "<group>"; };
-		4B58DE2600FA3880A1FE2C13 /* natto_memoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = natto_memoApp.swift; sourceTree = "<group>"; };
-		5913D18CC3E392940AA1D915 /* Memo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Memo.swift; sourceTree = "<group>"; };
+		3C1D9CC3CA47EBD418B7F32E /* GraphStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphStoreTests.swift; sourceTree = "<group>"; };
+		4124054E901D69D1D47C0B3D /* FolderNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderNode.swift; sourceTree = "<group>"; };
+		5849A97B5EFADFEBFCD96635 /* ForceLayoutEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForceLayoutEngineTests.swift; sourceTree = "<group>"; };
+		77F928B2D3E858916644A05E /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		8145492905AE4C638BE98293 /* natto_memoTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = natto_memoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		831F08F435A3F5AC42BE9A75 /* GraphStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphStore.swift; sourceTree = "<group>"; };
+		84A55DE0556CA548EA527F24 /* NattoMemoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NattoMemoApp.swift; sourceTree = "<group>"; };
 		8A24A31E18E5762FC42D2BC7 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
-		98747CA65EC129EACC1821C6 /* MemoGraph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoGraph.swift; sourceTree = "<group>"; };
-		A733329D3C498B2AC6603620 /* MemoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoStore.swift; sourceTree = "<group>"; };
-		BB88B207484D00833F53172D /* natto_memoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = natto_memoTests.swift; sourceTree = "<group>"; };
-		C58DCCDCCCD2BEDD289508DA /* MemoNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoNode.swift; sourceTree = "<group>"; };
-		D532D1AEEF9DF15B0AC40D6E /* GraphScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphScene.swift; sourceTree = "<group>"; };
+		A259515B7817DED133CA2391 /* NattoMemoUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NattoMemoUITests.swift; sourceTree = "<group>"; };
+		A9965A46074F6B7BBD7F52AE /* GraphCanvasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphCanvasView.swift; sourceTree = "<group>"; };
+		B73F1FEE1F6F26DB3AF7B535 /* natto_memoUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = natto_memoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D5950367E6E4CCB4B69DFFC1 /* natto_memo.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = natto_memo.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		FA1234560000000000000002 /* MemoDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoDetailView.swift; sourceTree = "<group>"; };
+		DA8F99E42826C4F65CFDAF09 /* ModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
 		4184016F6AA1309D0E0B1B68 /* natto_memoTests */ = {
 			isa = PBXGroup;
 			children = (
-				BB88B207484D00833F53172D /* natto_memoTests.swift */,
+				5849A97B5EFADFEBFCD96635 /* ForceLayoutEngineTests.swift */,
+				3C1D9CC3CA47EBD418B7F32E /* GraphStoreTests.swift */,
+				DA8F99E42826C4F65CFDAF09 /* ModelTests.swift */,
 			);
 			path = natto_memoTests;
+			sourceTree = "<group>";
+		};
+		63515F6B7C7C23C081F8953C /* Store */ = {
+			isa = PBXGroup;
+			children = (
+				831F08F435A3F5AC42BE9A75 /* GraphStore.swift */,
+			);
+			path = Store;
 			sourceTree = "<group>";
 		};
 		8D2A75EA7544026C70F70E3A /* Resources */ = {
@@ -70,41 +92,57 @@
 			children = (
 				B9B58FF46ECA064BE5CC579E /* natto_memo */,
 				4184016F6AA1309D0E0B1B68 /* natto_memoTests */,
+				C9CBD8327C37287B3D73EA02 /* natto_memoUITests */,
 				E3423FA2DE2A0ED951F6CEEB /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		B9057C13BEA86C58A73D3802 /* Engine */ = {
+			isa = PBXGroup;
+			children = (
+				0DCFA6778442E1331A97CBFC /* ForceLayoutEngine.swift */,
+			);
+			path = Engine;
 			sourceTree = "<group>";
 		};
 		B9B58FF46ECA064BE5CC579E /* natto_memo */ = {
 			isa = PBXGroup;
 			children = (
-				22EF45CBA09AF43C185D5014 /* ContentView.swift */,
-				FA1234560000000000000002 /* MemoDetailView.swift */,
-				4B58DE2600FA3880A1FE2C13 /* natto_memoApp.swift */,
-				DEBAC19868C1DFEC62F0C6A3 /* Graph */,
+				84A55DE0556CA548EA527F24 /* NattoMemoApp.swift */,
+				B9057C13BEA86C58A73D3802 /* Engine */,
 				CF713D53A10BC3813F3B4AFF /* Models */,
 				8D2A75EA7544026C70F70E3A /* Resources */,
-				EA35EC707A0AF695FF6B27C7 /* Storage */,
+				63515F6B7C7C23C081F8953C /* Store */,
+				D3574588225FD54539088970 /* Views */,
 			);
 			path = natto_memo;
+			sourceTree = "<group>";
+		};
+		C9CBD8327C37287B3D73EA02 /* natto_memoUITests */ = {
+			isa = PBXGroup;
+			children = (
+				A259515B7817DED133CA2391 /* NattoMemoUITests.swift */,
+			);
+			path = natto_memoUITests;
 			sourceTree = "<group>";
 		};
 		CF713D53A10BC3813F3B4AFF /* Models */ = {
 			isa = PBXGroup;
 			children = (
-				5913D18CC3E392940AA1D915 /* Memo.swift */,
-				98747CA65EC129EACC1821C6 /* MemoGraph.swift */,
+				4124054E901D69D1D47C0B3D /* FolderNode.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
 		};
-		DEBAC19868C1DFEC62F0C6A3 /* Graph */ = {
+		D3574588225FD54539088970 /* Views */ = {
 			isa = PBXGroup;
 			children = (
-				3FB59D78CF8FFC6F3632E5EE /* EdgeNode.swift */,
-				D532D1AEEF9DF15B0AC40D6E /* GraphScene.swift */,
-				C58DCCDCCCD2BEDD289508DA /* MemoNode.swift */,
+				A9965A46074F6B7BBD7F52AE /* GraphCanvasView.swift */,
+				26367E829069880C2A4C6071 /* NodeDetailSheet.swift */,
+				31A4C0DC2395B8C2DA38D424 /* RootView.swift */,
+				77F928B2D3E858916644A05E /* Theme.swift */,
 			);
-			path = Graph;
+			path = Views;
 			sourceTree = "<group>";
 		};
 		E3423FA2DE2A0ED951F6CEEB /* Products */ = {
@@ -112,16 +150,9 @@
 			children = (
 				D5950367E6E4CCB4B69DFFC1 /* natto_memo.app */,
 				8145492905AE4C638BE98293 /* natto_memoTests.xctest */,
+				B73F1FEE1F6F26DB3AF7B535 /* natto_memoUITests.xctest */,
 			);
 			name = Products;
-			sourceTree = "<group>";
-		};
-		EA35EC707A0AF695FF6B27C7 /* Storage */ = {
-			isa = PBXGroup;
-			children = (
-				A733329D3C498B2AC6603620 /* MemoStore.swift */,
-			);
-			path = Storage;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -144,6 +175,24 @@
 			productName = natto_memoTests;
 			productReference = 8145492905AE4C638BE98293 /* natto_memoTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		35DA9D5C6BC1BB9E62897207 /* natto_memoUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8511B172244015389975BC7C /* Build configuration list for PBXNativeTarget "natto_memoUITests" */;
+			buildPhases = (
+				0A2B0D4805B608775B15965C /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				9609650AF796AA4ECA50E183 /* PBXTargetDependency */,
+			);
+			name = natto_memoUITests;
+			packageProductDependencies = (
+			);
+			productName = natto_memoUITests;
+			productReference = B73F1FEE1F6F26DB3AF7B535 /* natto_memoUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 		BAA2CCE3C3FD1DD41BB24C5E /* natto_memo */ = {
 			isa = PBXNativeTarget;
@@ -172,6 +221,9 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1500;
 				TargetAttributes = {
+					35DA9D5C6BC1BB9E62897207 = {
+						TestTargetID = BAA2CCE3C3FD1DD41BB24C5E;
+					};
 				};
 			};
 			buildConfigurationList = 03B72C36ECB38807D5041D7B /* Build configuration list for PBXProject "natto_memo" */;
@@ -190,6 +242,7 @@
 			targets = (
 				BAA2CCE3C3FD1DD41BB24C5E /* natto_memo */,
 				2E726BE58561CD6F46639EB3 /* natto_memoTests */,
+				35DA9D5C6BC1BB9E62897207 /* natto_memoUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -206,11 +259,21 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		0A2B0D4805B608775B15965C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7A24FB5739D7212732D885C6 /* NattoMemoUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		4C89D78680F0601DA0742B21 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BECAFD2DCC68BA09B58BB7E6 /* natto_memoTests.swift in Sources */,
+				005F0A1A046A7FD3B1B1A80A /* ForceLayoutEngineTests.swift in Sources */,
+				9F25FA9D1AB6DBC928F5DA83 /* GraphStoreTests.swift in Sources */,
+				653B149331DDD6DB4F7A751E /* ModelTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -218,21 +281,25 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				D16904C15E235A4AE90CF889 /* ContentView.swift in Sources */,
-				FA1234560000000000000001 /* MemoDetailView.swift in Sources */,
-				45E2A2119C7A2F4F90B2B358 /* EdgeNode.swift in Sources */,
-				66D2A8A8415237931310CCC7 /* GraphScene.swift in Sources */,
-				770E99EFD68B44882D0CD24A /* Memo.swift in Sources */,
-				0079773A4F99C9D355B75DA0 /* MemoGraph.swift in Sources */,
-				392E5568519AF3A868A221E7 /* MemoNode.swift in Sources */,
-				E3B338B6B21D1260F3B3A452 /* MemoStore.swift in Sources */,
-				D6D833E9B0518DBD34610068 /* natto_memoApp.swift in Sources */,
+				77C394AB2279DA3BFD6A04D1 /* FolderNode.swift in Sources */,
+				5FDB8F2E51803BD1CFAA2B13 /* ForceLayoutEngine.swift in Sources */,
+				E23CA7E1873775C938D532E3 /* GraphCanvasView.swift in Sources */,
+				66798C6B7826D4B8A066CC18 /* GraphStore.swift in Sources */,
+				73A96F5BC5DDDE4480B647CB /* NattoMemoApp.swift in Sources */,
+				78E90943580137360EC1AA1F /* NodeDetailSheet.swift in Sources */,
+				58F18199ABB5A2514C753928 /* RootView.swift in Sources */,
+				68457F20BD5FF9573C518D30 /* Theme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		9609650AF796AA4ECA50E183 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BAA2CCE3C3FD1DD41BB24C5E /* natto_memo */;
+			targetProxy = 4E9A71F3230F412CE944BE5F /* PBXContainerItemProxy */;
+		};
 		E1B6A553B407AB8D838C1026 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = BAA2CCE3C3FD1DD41BB24C5E /* natto_memo */;
@@ -245,6 +312,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -256,6 +324,23 @@
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/natto_memo.app/natto_memo";
 			};
 			name = Debug;
+		};
+		6D1D371282BFD16DBD6FDC32 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.yourname.natto-memoUITests";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = natto_memo;
+			};
+			name = Release;
 		};
 		7ACA81AEAD690A5ABCDA9AD6 /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -313,6 +398,23 @@
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
+		};
+		A77E3DB0D1756ED645F6C7B9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.yourname.natto-memoUITests";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = natto_memo;
+			};
+			name = Debug;
 		};
 		CF33795CDED10FA93C6321C6 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -382,6 +484,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -438,6 +541,15 @@
 			buildConfigurations = (
 				CF33795CDED10FA93C6321C6 /* Debug */,
 				7ACA81AEAD690A5ABCDA9AD6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		8511B172244015389975BC7C /* Build configuration list for PBXNativeTarget "natto_memoUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A77E3DB0D1756ED645F6C7B9 /* Debug */,
+				6D1D371282BFD16DBD6FDC32 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

@@ -39,3 +39,15 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.yourname.natto-memoTests
+        GENERATE_INFOPLIST_FILE: YES
+
+  natto_memoUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: natto_memoUITests
+    dependencies:
+      - target: natto_memo
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yourname.natto-memoUITests
+        GENERATE_INFOPLIST_FILE: YES

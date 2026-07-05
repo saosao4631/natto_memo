@@ -1,0 +1,24 @@
+import SwiftUI
+
+/// Obsidian のグラフビューを参考にしたダークテーマ
+enum Theme {
+    static let background = Color(red: 0.055, green: 0.06, blue: 0.09)
+    static let backgroundGlow = Color(red: 0.10, green: 0.11, blue: 0.18)
+    static let accent = Color(red: 0.55, green: 0.47, blue: 0.95)
+    static let edge = Color.white
+    static let label = Color.white.opacity(0.75)
+
+    /// ノードのカラーパレット(colorIndex で参照)
+    static let palette: [Color] = [
+        Color(red: 0.55, green: 0.47, blue: 0.95), // violet
+        Color(red: 0.35, green: 0.78, blue: 0.98), // sky
+        Color(red: 0.98, green: 0.60, blue: 0.55), // coral
+        Color(red: 0.45, green: 0.85, blue: 0.62), // mint
+        Color(red: 0.98, green: 0.80, blue: 0.45), // amber
+        Color(red: 0.90, green: 0.55, blue: 0.85), // pink
+    ]
+
+    static func nodeColor(_ index: Int) -> Color {
+        palette[((index % palette.count) + palette.count) % palette.count]
+    }
+}
