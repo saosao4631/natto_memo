@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Obsidian のグラフビューを参考にしたダークテーマ
 enum Theme {
@@ -21,4 +22,11 @@ enum Theme {
     static func nodeColor(_ index: Int) -> Color {
         palette[((index % palette.count) + palette.count) % palette.count]
     }
+}
+
+/// 操作フィードバック用ハプティクス(シミュレータでは無音で無害)
+enum Haptics {
+    static func light() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+    static func medium() { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+    static func rigid() { UIImpactFeedbackGenerator(style: .rigid).impactOccurred() }
 }

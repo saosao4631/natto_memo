@@ -15,6 +15,10 @@ final class GraphStore: ObservableObject {
         self.fileURL = fileURL ?? FileManager.default
             .urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("natto_graph_v2.json")
+        // UIテストを毎回シード状態から始めるためのリセットフラグ
+        if CommandLine.arguments.contains("-uitest-reset") {
+            try? FileManager.default.removeItem(at: self.fileURL)
+        }
         load()
         if nodes.isEmpty && seedIfEmpty {
             seed()

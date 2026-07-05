@@ -72,6 +72,43 @@ final class ForceLayoutEngine {
         wake()
     }
 
+    /// ドラッグ終了時に初速を与えて放す(フリックで投げる)
+    func release(_ id: UUID, velocity: CGVector) {
+        guard bodies[id] != nil else { return }
+        var v = velocity
+        let speed = sqrt(v.dx * v.dx + v.dy * v.dy)
+        if speed > params.maxSpeed {
+            let ratio = params.maxSpeed / speed
+            v.dx *= ratio
+            v.dy *= ratio
+        }
+        bodies[id]?.isPinned = false
+        bodies[id]?.velocity = v
+        wake()
+    }
+
+    /// 指定点から放射状のインパルスを与える(タップの波紋演出)。
+    /// 距離に応じて減衰し、radius の外には影響しない。
+    func applyImpulse(at center: CGPoint, strength: CGFloat, radius: CGFloat, excluding: UUID? = nil) {
+        for (id, var body) in bodies {
+            guard id != excluding, !body.isPinned else { continue }
+            var dx = body.position.x - center.x
+            var dy = body.position.y - center.y
+            var d = sqrt(dx * dx + dy * dy)
+            guard d < radius else { continue }
+            if d < 0.01 {
+                dx = CGFloat.random(in: -1...1)
+                dy = CGFloat.random(in: -1...1)
+                d = max(sqrt(dx * dx + dy * dy), 0.01)
+            }
+            let falloff = 1 - d / radius
+            body.velocity.dx += dx / d * strength * falloff
+            body.velocity.dy += dy / d * strength * falloff
+            bodies[id] = body
+        }
+        wake()
+    }
+
     func wake() { isSettled = false }
 
     // MARK: - シミュレーション

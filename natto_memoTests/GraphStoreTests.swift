@@ -80,6 +80,20 @@ final class GraphStoreTests: XCTestCase {
         XCTAssertEqual(store.links.count, 1)
     }
 
+    func testUnlinkRemovesOnlyThatLink() {
+        let store = makeStore()
+        let hub = store.addNode(title: "ハブ", at: .zero)
+        let a = store.addNode(title: "A", at: .zero, parent: hub.id)
+        let b = store.addNode(title: "B", at: .zero, parent: hub.id)
+
+        let linkToA = store.links.first { $0.to == a.id }!
+        store.unlink(linkToA.id)
+
+        XCTAssertEqual(store.links.count, 1, "指定したリンクだけが消える")
+        XCTAssertEqual(store.neighbors(of: hub.id), [b.id])
+        XCTAssertNotNil(store.node(a.id), "切断されてもノード自体は残る")
+    }
+
     func testNeighborsAndDegree() {
         let store = makeStore()
         let hub = store.addNode(title: "ハブ", at: .zero)

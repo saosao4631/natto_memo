@@ -41,6 +41,15 @@ struct RootView: View {
             .padding(.horizontal, 16)
         }
         .preferredColorScheme(.dark)
+        .overlay(alignment: .bottomTrailing) {
+            // UIテストからリンク本数を検証するためのマーカー(テスト起動時のみ)
+            if CommandLine.arguments.contains("-uitest-reset") {
+                Text("\(store.links.count)")
+                    .font(.system(size: 4))
+                    .opacity(0.02)
+                    .accessibilityIdentifier("link-count")
+            }
+        }
         .sheet(item: sheetBinding) { item in
             NodeDetailSheet(
                 store: store,

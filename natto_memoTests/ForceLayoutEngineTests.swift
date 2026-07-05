@@ -89,6 +89,46 @@ final class ForceLayoutEngineTests: XCTestCase {
         XCTAssertFalse(engine.isSettled, "unpin で再度シミュレーションが動く")
     }
 
+    func testReleaseThrowsNodeWithVelocity() {
+        let a = UUID()
+        let engine = makeEngine(positions: [a: .zero])
+        engine.pin(a, at: .zero)
+
+        engine.release(a, velocity: CGVector(dx: 300, dy: 0))
+        engine.step(edges: [], dt: dt)
+
+        let position = engine.position(of: a)!
+        XCTAssertGreaterThan(position.x, 0, "フリックの初速で放った方向へ動く")
+        XCTAssertFalse(engine.bodies[a]!.isPinned, "release でピンが外れる")
+    }
+
+    func testReleaseClampsVelocityToMaxSpeed() {
+        let a = UUID()
+        let engine = makeEngine(positions: [a: .zero])
+
+        engine.release(a, velocity: CGVector(dx: 1_000_000, dy: 0))
+
+        let v = engine.bodies[a]!.velocity
+        let speed = sqrt(v.dx * v.dx + v.dy * v.dy)
+        XCTAssertLessThanOrEqual(speed, engine.params.maxSpeed + 0.001, "初速は最大速度に制限される")
+    }
+
+    func testApplyImpulsePushesNearbyBodiesOnly() {
+        let center = UUID(), near = UUID(), far = UUID()
+        let engine = makeEngine(positions: [
+            center: .zero,
+            near: CGPoint(x: 50, y: 0),
+            far: CGPoint(x: 500, y: 0),
+        ])
+
+        engine.applyImpulse(at: .zero, strength: 100, radius: 200, excluding: center)
+
+        XCTAssertGreaterThan(engine.bodies[near]!.velocity.dx, 0, "半径内のノードは外向きに押される")
+        XCTAssertEqual(engine.bodies[far]!.velocity.dx, 0, "半径外のノードには影響しない")
+        XCTAssertEqual(engine.bodies[center]!.velocity.dx, 0, "excluding 指定のノードは押されない")
+        XCTAssertFalse(engine.isSettled, "インパルスでシミュレーションが再開する")
+    }
+
     func testEmptyEngineIsSettled() {
         let engine = ForceLayoutEngine()
         engine.step(edges: [], dt: dt)
