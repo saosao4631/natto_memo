@@ -8,6 +8,7 @@ import SwiftUI
 /// - ダブルタップ: ノード上なら詳細を開く、空白ならフォルダ新規作成
 struct GraphCanvasView: View {
     @ObservedObject var store: GraphStore
+    @ObservedObject var settings: AppSettings
     @Binding var selectedID: UUID?
     @Binding var detailID: UUID?
     @Binding var linkingFrom: UUID?
@@ -26,6 +27,10 @@ struct GraphCanvasView: View {
     @State private var sliceTrail: [TimedPoint] = []
     /// リンク切断時のスパーク(スクリーン座標)
     @State private var cutSparks: [TimedPoint] = []
+    /// 選択・フロー演出用の位相(0 〜 2π をループ)
+    @State private var animPhase: Double = 0
+    /// リンクモード中の指の位置(プレビューライン描画用)
+    @State private var linkingTouchLocation: CGPoint?
 
     private enum DragState {
         case idle
@@ -57,6 +62,18 @@ struct GraphCanvasView: View {
             .gesture(doubleTapGesture(size: size).exclusively(before: tapGesture(size: size)))
             .gesture(dragGesture(size: size))
             .gesture(zoomGesture)
+            // リンクモード中の指位置を追跡(プレビューライン用)
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        guard linkingFrom != nil else { return }
+                        linkingTouchLocation = value.location
+                        tick &+= 1
+                    }
+                    .onEnded { _ in
+                        linkingTouchLocation = nil
+                    }
+            )
             .onReceive(timer) { _ in advanceSimulation() }
             .onChange(of: store.links) { engine.wake() }
             .overlay(alignment: .center) {
@@ -121,8 +138,15 @@ struct GraphCanvasView: View {
             needsCommit = false
         }
 
-        // 軌跡・スパークのフェードアウト(残っている間は再描画を続ける)
         let now = Date.now
+
+        // 選択中・リンクモード中はアニメーション位相を更新し続ける
+        if selectedID != nil || linkingFrom != nil {
+            animPhase = now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: .pi * 2)
+            tick &+= 1
+        }
+
+        // 軌跡・スパークのフェードアウト(残っている間は再描画を続ける)
         if !sliceTrail.isEmpty {
             sliceTrail.removeAll { now.timeIntervalSince($0.time) > sliceTrailLife }
             tick &+= 1
@@ -153,6 +177,39 @@ struct GraphCanvasView: View {
         9 + min(12, CGFloat(store.degree(of: id)) * 2.2)
     }
 
+    /// キャンバスの線・ラベルの基調色(ライト背景では黒)
+    private var ink: Color {
+        settings.usesDarkInk ? .black : .white
+    }
+
+    /// 設定されたノード形状のパス。radius は形の基準半径(円のときの半径)。
+    private func nodePath(center: CGPoint, radius: CGFloat) -> Path {
+        switch settings.nodeShape {
+        case .circle:
+            return Path(ellipseIn: CGRect(
+                x: center.x - radius, y: center.y - radius,
+                width: radius * 2, height: radius * 2
+            ))
+        case .square:
+            return Path(roundedRect: CGRect(
+                x: center.x - radius, y: center.y - radius,
+                width: radius * 2, height: radius * 2
+            ), cornerRadius: radius * 0.32)
+        case .wide:
+            let halfWidth = radius * 1.7
+            let halfHeight = radius * 0.72
+            return Path(roundedRect: CGRect(
+                x: center.x - halfWidth, y: center.y - halfHeight,
+                width: halfWidth * 2, height: halfHeight * 2
+            ), cornerRadius: halfHeight * 0.55)
+        }
+    }
+
+    /// ラベルをノードの下端から離すためのオフセット(形によって高さが違う)
+    private func labelOffset(for radius: CGFloat) -> CGFloat {
+        (settings.nodeShape == .wide ? radius * 0.72 : radius) + 13
+    }
+
     private func hitTest(screenPoint: CGPoint, size: CGSize) -> UUID? {
         var best: (id: UUID, distance: CGFloat)?
         for (id, worldPos) in engine.currentPositions {
@@ -160,7 +217,9 @@ struct GraphCanvasView: View {
             let dx = sp.x - screenPoint.x
             let dy = sp.y - screenPoint.y
             let distance = sqrt(dx * dx + dy * dy)
-            let hitRange = nodeRadius(id) * scale + 16
+            // 横長ノードは当たり判定も広めに取る
+            let shapeFactor: CGFloat = settings.nodeShape == .wide ? 1.7 : 1.0
+            let hitRange = nodeRadius(id) * shapeFactor * scale + 16
             if distance <= hitRange && (best == nil || distance < best!.distance) {
                 best = (id, distance)
             }
@@ -329,7 +388,7 @@ struct GraphCanvasView: View {
                     detailID = id
                 } else {
                     let world = screenToWorld(value.location, size: size)
-                    let node = store.addNode(title: "新しいフォルダ", at: world, parent: selectedID)
+                    let node = store.addNode(title: "", at: world, parent: selectedID)
                     selectedID = node.id
                     // 生まれた場所の周囲を少し押しのける(ポップ演出)
                     engine.applyImpulse(at: world, strength: 90, radius: 150, excluding: node.id)
@@ -342,6 +401,8 @@ struct GraphCanvasView: View {
     // MARK: - 描画
 
     private func draw(in context: inout GraphicsContext, size: CGSize, positions: [UUID: CGPoint]) {
+        drawDotGrid(in: &context, size: size)
+
         let searchMatches = store.matches(query: searchText)
         let searchActive = !searchText.trimmingCharacters(in: .whitespaces).isEmpty
         let neighborIDs = selectedID.map { store.neighbors(of: $0) } ?? []
@@ -353,22 +414,62 @@ struct GraphCanvasView: View {
             return 0.22
         }
 
-        // エッジ
+        // エッジ(from = 親)。設定により親側が太いテーパー形状で描く
         for link in store.links {
             guard let a = positions[link.from], let b = positions[link.to] else { continue }
             let pa = worldToScreen(a, size: size)
             let pb = worldToScreen(b, size: size)
-            var path = Path()
-            path.move(to: pa)
-            path.addLine(to: pb)
 
             let touchesSelection = selectedID != nil && (link.from == selectedID || link.to == selectedID)
             let alpha = min(nodeAlpha(link.from), nodeAlpha(link.to))
-            if touchesSelection {
-                context.stroke(path, with: .color(Theme.accent.opacity(0.85)), lineWidth: 1.6)
+            let edgeColor: Color = touchesSelection
+                ? Theme.accent.opacity(0.75)
+                : ink.opacity(0.16 * alpha + 0.03)
+
+            if settings.taperedEdges {
+                let quad = taperedEdgePath(
+                    from: pa, to: pb,
+                    parentWidth: touchesSelection ? 4.2 : 3.2,
+                    childWidth: touchesSelection ? 1.2 : 0.6
+                )
+                context.fill(quad, with: .color(edgeColor))
             } else {
-                context.stroke(path, with: .color(Theme.edge.opacity(0.16 * alpha + 0.03)), lineWidth: 1.0)
+                var path = Path()
+                path.move(to: pa)
+                path.addLine(to: pb)
+                context.stroke(path, with: .color(edgeColor), lineWidth: touchesSelection ? 1.8 : 1.0)
             }
+
+            if touchesSelection {
+                // 選択エッジを流れるドット(親→子の向き)
+                let t = CGFloat(animPhase / (.pi * 2))
+                let flowX = pa.x + (pb.x - pa.x) * t
+                let flowY = pa.y + (pb.y - pa.y) * t
+                var dotGlow = context
+                dotGlow.addFilter(.blur(radius: 5))
+                dotGlow.fill(
+                    Path(ellipseIn: CGRect(x: flowX - 5, y: flowY - 5, width: 10, height: 10)),
+                    with: .color(Theme.accent.opacity(0.6))
+                )
+                context.fill(
+                    Path(ellipseIn: CGRect(x: flowX - 1.8, y: flowY - 1.8, width: 3.6, height: 3.6)),
+                    with: .color(ink.opacity(0.8))
+                )
+            }
+        }
+
+        // リンクモード中: 起点ノードから指先へのプレビューライン
+        if let fromID = linkingFrom, let fromPos = positions[fromID], let touch = linkingTouchLocation {
+            let pa = worldToScreen(fromPos, size: size)
+            var line = Path()
+            line.move(to: pa)
+            line.addLine(to: touch)
+            let dashPhase = CGFloat(animPhase * 8).truncatingRemainder(dividingBy: 11)
+            context.stroke(
+                line,
+                with: .color(Theme.accent.opacity(0.85)),
+                style: StrokeStyle(lineWidth: 1.8, dash: [6, 5], dashPhase: dashPhase)
+            )
         }
 
         // ノード
@@ -378,24 +479,36 @@ struct GraphCanvasView: View {
             let r = nodeRadius(node.id) * scale
             let color = Theme.nodeColor(node.colorIndex)
             let alpha = nodeAlpha(node.id)
-            let rect = CGRect(x: sp.x - r, y: sp.y - r, width: r * 2, height: r * 2)
 
-            // グロー(発光)
-            var glow = context
-            glow.addFilter(.blur(radius: r * 0.55))
-            glow.fill(
-                Path(ellipseIn: rect.insetBy(dx: -r * 0.35, dy: -r * 0.35)),
+            // 外側グロー(広く柔らかく — Obsidian 風)
+            var outerGlow = context
+            outerGlow.addFilter(.blur(radius: r * 1.1))
+            outerGlow.fill(
+                nodePath(center: sp, radius: r * 1.55),
+                with: .color(color.opacity(0.28 * alpha))
+            )
+            // 内側グロー
+            var innerGlow = context
+            innerGlow.addFilter(.blur(radius: r * 0.35))
+            innerGlow.fill(
+                nodePath(center: sp, radius: r * 1.08),
                 with: .color(color.opacity(0.55 * alpha))
             )
 
             // 本体
-            context.fill(Path(ellipseIn: rect), with: .color(color.opacity(alpha)))
+            context.fill(nodePath(center: sp, radius: r), with: .color(color.opacity(alpha)))
 
-            // 選択リング
+            // 選択リング(sin 波でじわっとパルス)
             if node.id == selectedID {
+                let pulse = CGFloat(sin(animPhase * 2) * 0.5 + 0.5)
                 context.stroke(
-                    Path(ellipseIn: rect.insetBy(dx: -4, dy: -4)),
-                    with: .color(.white.opacity(0.9)),
+                    nodePath(center: sp, radius: r + 3 + pulse * 3.5),
+                    with: .color(ink.opacity(0.22 + pulse * 0.52)),
+                    lineWidth: 1.5
+                )
+                context.stroke(
+                    nodePath(center: sp, radius: r + 3),
+                    with: .color(ink.opacity(0.9)),
                     lineWidth: 1.8
                 )
             }
@@ -403,7 +516,7 @@ struct GraphCanvasView: View {
             // リンクモードの起点は破線リングで示す
             if node.id == linkingFrom {
                 context.stroke(
-                    Path(ellipseIn: rect.insetBy(dx: -8, dy: -8)),
+                    nodePath(center: sp, radius: r + 8),
                     with: .color(Theme.accent),
                     style: StrokeStyle(lineWidth: 1.6, dash: [5, 4])
                 )
@@ -412,7 +525,7 @@ struct GraphCanvasView: View {
             // 検索ヒットのリング
             if searchActive && searchMatches.contains(node.id) {
                 context.stroke(
-                    Path(ellipseIn: rect.insetBy(dx: -5, dy: -5)),
+                    nodePath(center: sp, radius: r + 5),
                     with: .color(Theme.accent.opacity(0.9)),
                     lineWidth: 1.5
                 )
@@ -425,8 +538,8 @@ struct GraphCanvasView: View {
                 context.draw(
                     Text(title)
                         .font(.system(size: 11, weight: .medium, design: .rounded))
-                        .foregroundStyle(Theme.label.opacity(labelAlpha)),
-                    at: CGPoint(x: sp.x, y: sp.y + r + 13)
+                        .foregroundStyle(ink.opacity(0.75 * labelAlpha)),
+                    at: CGPoint(x: sp.x, y: sp.y + labelOffset(for: r))
                 )
             }
         }
@@ -434,6 +547,53 @@ struct GraphCanvasView: View {
         drawSnapHighlight(in: &context, size: size, positions: positions)
         drawSliceTrail(in: &context)
         drawCutSparks(in: &context)
+    }
+
+    /// 親側が太く子側が細い台形のエッジ(親→子の向きを太さで表す)
+    private func taperedEdgePath(from pa: CGPoint, to pb: CGPoint, parentWidth: CGFloat, childWidth: CGFloat) -> Path {
+        let dx = pb.x - pa.x
+        let dy = pb.y - pa.y
+        let length = max(hypot(dx, dy), 0.001)
+        let nx = -dy / length
+        let ny = dx / length
+        var path = Path()
+        path.move(to: CGPoint(x: pa.x + nx * parentWidth / 2, y: pa.y + ny * parentWidth / 2))
+        path.addLine(to: CGPoint(x: pb.x + nx * childWidth / 2, y: pb.y + ny * childWidth / 2))
+        path.addLine(to: CGPoint(x: pb.x - nx * childWidth / 2, y: pb.y - ny * childWidth / 2))
+        path.addLine(to: CGPoint(x: pa.x - nx * parentWidth / 2, y: pa.y - ny * parentWidth / 2))
+        path.closeSubpath()
+        return path
+    }
+
+    /// Obsidian 風のドットグリッド背景(ワールド座標に追従)
+    private func drawDotGrid(in context: inout GraphicsContext, size: CGSize) {
+        let worldSpacing: CGFloat = 30
+        let step = worldSpacing * scale
+        guard step > 6 else { return }
+
+        let dotRadius: CGFloat = max(0.7, min(1.3, scale * 0.9))
+        let opacity: Double = max(0, min(0.09, 0.04 + Double(scale - 0.3) * 0.06))
+
+        let originX = pan.width * scale + size.width / 2
+        let originY = pan.height * scale + size.height / 2
+
+        var startX = originX.truncatingRemainder(dividingBy: step)
+        if startX > 0 { startX -= step }
+        var startY = originY.truncatingRemainder(dividingBy: step)
+        if startY > 0 { startY -= step }
+
+        var x = startX
+        while x <= size.width + step {
+            var y = startY
+            while y <= size.height + step {
+                context.fill(
+                    Path(ellipseIn: CGRect(x: x - dotRadius, y: y - dotRadius, width: dotRadius * 2, height: dotRadius * 2)),
+                    with: .color(ink.opacity(opacity))
+                )
+                y += step
+            }
+            x += step
+        }
     }
 
     /// ドラッグ中ノードが吸着圏内に入ったときのリンク予告表示
@@ -456,9 +616,8 @@ struct GraphCanvasView: View {
             style: StrokeStyle(lineWidth: 2, dash: [6, 5])
         )
 
-        let r = nodeRadius(targetID) * scale + 8
         context.stroke(
-            Path(ellipseIn: CGRect(x: pb.x - r, y: pb.y - r, width: r * 2, height: r * 2)),
+            nodePath(center: pb, radius: nodeRadius(targetID) * scale + 8),
             with: .color(Theme.accent.opacity(0.9)),
             lineWidth: 2
         )
@@ -482,7 +641,7 @@ struct GraphCanvasView: View {
             glow.stroke(segment, with: .color(Theme.accent.opacity(0.7 * alpha)), lineWidth: 6)
             context.stroke(
                 segment,
-                with: .color(.white.opacity(0.9 * alpha)),
+                with: .color(ink.opacity(0.9 * alpha)),
                 style: StrokeStyle(lineWidth: 2, lineCap: .round)
             )
         }
@@ -503,7 +662,7 @@ struct GraphCanvasView: View {
             )
             context.stroke(Path(ellipseIn: rect), with: .color(Theme.accent.opacity(alpha)), lineWidth: 2)
             let core = CGRect(x: spark.point.x - 3, y: spark.point.y - 3, width: 6, height: 6)
-            context.fill(Path(ellipseIn: core), with: .color(.white.opacity(alpha)))
+            context.fill(Path(ellipseIn: core), with: .color(ink.opacity(alpha)))
         }
     }
 }

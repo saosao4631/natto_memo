@@ -105,6 +105,79 @@ final class GraphStoreTests: XCTestCase {
         XCTAssertEqual(store.neighbors(of: hub.id), [a.id, b.id])
     }
 
+    // MARK: - 取り消し(Undo)
+
+    func testUndoRestoresCutLink() {
+        let store = makeStore()
+        let hub = store.addNode(title: "ハブ", at: .zero)
+        let a = store.addNode(title: "A", at: .zero, parent: hub.id)
+
+        store.unlink(store.links[0].id)
+        XCTAssertTrue(store.links.isEmpty)
+        XCTAssertNotNil(store.pendingUndo, "切断後は取り消しが提示される")
+
+        store.undo()
+        XCTAssertEqual(store.links.count, 1, "切断したリンクが復元される")
+        XCTAssertEqual(store.neighbors(of: hub.id), [a.id])
+        XCTAssertNil(store.pendingUndo, "取り消し後は退避データが消える")
+    }
+
+    func testUndoCoalescesConsecutiveCuts() {
+        let store = makeStore()
+        let hub = store.addNode(title: "ハブ", at: .zero)
+        store.addNode(title: "A", at: .zero, parent: hub.id)
+        store.addNode(title: "B", at: .zero, parent: hub.id)
+
+        // スワイプで2本まとめて切った状況
+        store.unlink(store.links[0].id)
+        store.unlink(store.links[0].id)
+        XCTAssertTrue(store.links.isEmpty)
+
+        store.undo()
+        XCTAssertEqual(store.links.count, 2, "連続切断は1回の取り消しで全部戻る")
+    }
+
+    func testUndoRestoresDeletedNodeWithLinks() {
+        let store = makeStore()
+        let parent = store.addNode(title: "親", at: CGPoint(x: 5, y: 6))
+        let child = store.addNode(title: "子", at: .zero, parent: parent.id)
+
+        store.deleteNode(parent.id)
+        XCTAssertNil(store.node(parent.id))
+
+        store.undo()
+        XCTAssertNotNil(store.node(parent.id), "削除したノードが復元される")
+        XCTAssertEqual(store.links.count, 1, "ノードに付いていたリンクも復元される")
+        XCTAssertEqual(store.parents(of: child.id).map(\.id), [parent.id])
+    }
+
+    func testClearUndoDiscardsPendingAction() {
+        let store = makeStore()
+        let parent = store.addNode(title: "親", at: .zero)
+        store.addNode(title: "子", at: .zero, parent: parent.id)
+
+        store.unlink(store.links[0].id)
+        store.clearUndo()
+
+        XCTAssertNil(store.pendingUndo)
+        store.undo()
+        XCTAssertTrue(store.links.isEmpty, "破棄後の undo は何もしない")
+    }
+
+    func testUndoSkipsLinkWhoseEndpointIsGone() {
+        let store = makeStore()
+        let parent = store.addNode(title: "親", at: .zero)
+        let child = store.addNode(title: "子", at: .zero, parent: parent.id)
+
+        store.unlink(store.links[0].id)
+        store.deleteNode(child.id) // pendingUndo は削除の内容に置き換わる
+        store.undo()
+
+        XCTAssertNotNil(store.node(child.id))
+        // 削除前に切断済みだったリンクまでは戻らない
+        XCTAssertTrue(store.links.isEmpty)
+    }
+
     // MARK: - 検索
 
     func testSearchMatchesTitleAndNote() {

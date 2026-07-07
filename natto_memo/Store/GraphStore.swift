@@ -5,8 +5,18 @@ import CoreGraphics
 /// 保存先 URL を差し替えられるので単体テスト可能。
 @MainActor
 final class GraphStore: ObservableObject {
+    /// 直前の破壊的操作(切断・削除)を1回だけ取り消すための退避データ。
+    /// id はトーストの再表示タイマーをリセットするために毎回更新する。
+    struct PendingUndo: Identifiable, Equatable {
+        let id: UUID
+        var label: String
+        var nodes: [FolderNode]
+        var links: [FolderLink]
+    }
+
     @Published private(set) var nodes: [FolderNode] = []
     @Published private(set) var links: [FolderLink] = []
+    @Published private(set) var pendingUndo: PendingUndo?
 
     private let fileURL: URL
     private var saveTask: Task<Void, Never>?
@@ -94,8 +104,12 @@ final class GraphStore: ObservableObject {
     }
 
     func deleteNode(_ id: UUID) {
+        guard let removed = node(id) else { return }
+        let removedLinks = links.filter { $0.from == id || $0.to == id }
         nodes.removeAll { $0.id == id }
         links.removeAll { $0.from == id || $0.to == id }
+        let name = removed.title.isEmpty ? "無題" : removed.title
+        pendingUndo = PendingUndo(id: UUID(), label: "「\(name)」を削除しました", nodes: [removed], links: removedLinks)
         scheduleSave()
     }
 
@@ -114,8 +128,39 @@ final class GraphStore: ObservableObject {
     }
 
     func unlink(_ linkID: UUID) {
-        links.removeAll { $0.id == linkID }
+        guard let index = links.firstIndex(where: { $0.id == linkID }) else { return }
+        let removed = links.remove(at: index)
+        // 連続スワイプで複数本切ったときは1つの取り消しにまとめる
+        if let current = pendingUndo, current.nodes.isEmpty {
+            let merged = current.links + [removed]
+            pendingUndo = PendingUndo(id: UUID(), label: "リンクを\(merged.count)本切断しました", nodes: [], links: merged)
+        } else {
+            pendingUndo = PendingUndo(id: UUID(), label: "リンクを切断しました", nodes: [], links: [removed])
+        }
         scheduleSave()
+    }
+
+    /// 直前の破壊的操作を取り消す(切断したリンク・削除したノードを復元)
+    func undo() {
+        guard let undo = pendingUndo else { return }
+        for node in undo.nodes where !nodes.contains(where: { $0.id == node.id }) {
+            nodes.append(node)
+        }
+        for link in undo.links {
+            guard node(link.from) != nil, node(link.to) != nil,
+                  !links.contains(where: {
+                      ($0.from == link.from && $0.to == link.to) || ($0.from == link.to && $0.to == link.from)
+                  })
+            else { continue }
+            links.append(link)
+        }
+        pendingUndo = nil
+        scheduleSave()
+    }
+
+    /// 取り消しトーストの期限切れなどで退避データを破棄する
+    func clearUndo() {
+        pendingUndo = nil
     }
 
     /// レイアウトが静止したときに座標をまとめて書き戻す

@@ -5,6 +5,7 @@ import UIKit
 enum Theme {
     static let background = Color(red: 0.055, green: 0.06, blue: 0.09)
     static let backgroundGlow = Color(red: 0.10, green: 0.11, blue: 0.18)
+    static let backgroundLight = Color(red: 0.94, green: 0.94, blue: 0.96)
     static let accent = Color(red: 0.55, green: 0.47, blue: 0.95)
     static let edge = Color.white
     static let label = Color.white.opacity(0.75)
@@ -18,6 +19,9 @@ enum Theme {
         Color(red: 0.98, green: 0.80, blue: 0.45), // amber
         Color(red: 0.90, green: 0.55, blue: 0.85), // pink
     ]
+
+    /// VoiceOver 用のカラー名(palette と同順)
+    static let paletteNames = ["バイオレット", "スカイ", "コーラル", "ミント", "アンバー", "ピンク"]
 
     static func nodeColor(_ index: Int) -> Color {
         palette[((index % palette.count) + palette.count) % palette.count]

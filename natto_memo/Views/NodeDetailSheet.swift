@@ -9,6 +9,7 @@ struct NodeDetailSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var showDeleteConfirm = false
+    @FocusState private var titleFocused: Bool
 
     private var node: FolderNode? { store.node(nodeID) }
 
@@ -32,7 +33,6 @@ struct NodeDetailSheet: View {
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .presentationBackground(.ultraThinMaterial)
-        .preferredColorScheme(.dark)
     }
 
     private func content(for node: FolderNode) -> some View {
@@ -48,19 +48,33 @@ struct NodeDetailSheet: View {
                 )
                 .font(.system(.title2, design: .rounded).weight(.bold))
                 .textFieldStyle(.plain)
+                .focused($titleFocused)
+                .task {
+                    // 新規作成(タイトル未入力)ならすぐ入力できるようフォーカスする。
+                    // シートの表示アニメーション完了を待たないとフォーカスが外れるため少し遅らせる。
+                    guard node.title.isEmpty else { return }
+                    try? await Task.sleep(nanoseconds: 550_000_000)
+                    titleFocused = true
+                }
 
                 // カラー
                 HStack(spacing: 12) {
                     ForEach(Theme.palette.indices, id: \.self) { index in
-                        Circle()
-                            .fill(Theme.palette[index])
-                            .frame(width: 26, height: 26)
-                            .overlay {
-                                if node.colorIndex == index {
-                                    Circle().strokeBorder(.white, lineWidth: 2)
+                        Button {
+                            store.updateNode(nodeID, colorIndex: index)
+                        } label: {
+                            Circle()
+                                .fill(Theme.palette[index])
+                                .frame(width: 26, height: 26)
+                                .overlay {
+                                    if node.colorIndex == index {
+                                        Circle().strokeBorder(.primary, lineWidth: 2)
+                                    }
                                 }
-                            }
-                            .onTapGesture { store.updateNode(nodeID, colorIndex: index) }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("カラー \(Theme.paletteNames[index])")
+                        .accessibilityAddTraits(node.colorIndex == index ? .isSelected : [])
                     }
                 }
 
@@ -77,7 +91,7 @@ struct NodeDetailSheet: View {
                     .scrollContentBackground(.hidden)
                     .padding(10)
                     .frame(minHeight: 120)
-                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
+                    .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
                 }
 
                 // 親フォルダ
@@ -100,7 +114,7 @@ struct NodeDetailSheet: View {
                     }
                     Button {
                         let point = CGPoint(x: node.x + 60, y: node.y + 60)
-                        let child = store.addNode(title: "新しいフォルダ", at: point, parent: nodeID)
+                        let child = store.addNode(title: "", at: point, parent: nodeID)
                         detailID = child.id
                         selectedID = child.id
                     } label: {
@@ -122,7 +136,7 @@ struct NodeDetailSheet: View {
                 .buttonStyle(.bordered)
                 .padding(.top, 8)
                 .confirmationDialog(
-                    "「\(node.title)」を削除しますか?",
+                    "「\(node.title.isEmpty ? "無題" : node.title)」を削除しますか?",
                     isPresented: $showDeleteConfirm,
                     titleVisibility: .visible
                 ) {
@@ -165,7 +179,7 @@ struct NodeDetailSheet: View {
             }
             .padding(.vertical, 10)
             .padding(.horizontal, 12)
-            .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
     }
