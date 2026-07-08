@@ -7,8 +7,6 @@ enum Theme {
     static let backgroundGlow = Color(red: 0.10, green: 0.11, blue: 0.18)
     static let backgroundLight = Color(red: 0.94, green: 0.94, blue: 0.96)
     static let accent = Color(red: 0.55, green: 0.47, blue: 0.95)
-    static let edge = Color.white
-    static let label = Color.white.opacity(0.75)
 
     /// ノードのカラーパレット(colorIndex で参照)
     static let palette: [Color] = [
@@ -22,6 +20,20 @@ enum Theme {
 
     /// VoiceOver 用のカラー名(palette と同順)
     static let paletteNames = ["バイオレット", "スカイ", "コーラル", "ミント", "アンバー", "ピンク"]
+
+    /// ノード内ラベル用の文字色(palette と同順。明るい色には黒、暗い色には白)
+    private static let onNodeLabels: [Color] = [
+        .white,                    // violet
+        Color.black.opacity(0.75), // sky
+        Color.black.opacity(0.75), // coral
+        Color.black.opacity(0.75), // mint
+        Color.black.opacity(0.75), // amber
+        Color.black.opacity(0.75), // pink
+    ]
+
+    static func labelOnNode(_ index: Int) -> Color {
+        onNodeLabels[((index % onNodeLabels.count) + onNodeLabels.count) % onNodeLabels.count]
+    }
 
     static func nodeColor(_ index: Int) -> Color {
         palette[((index % palette.count) + palette.count) % palette.count]

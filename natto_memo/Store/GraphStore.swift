@@ -15,8 +15,13 @@ final class GraphStore: ObservableObject {
     }
 
     @Published private(set) var nodes: [FolderNode] = []
-    @Published private(set) var links: [FolderLink] = []
+    @Published private(set) var links: [FolderLink] = [] {
+        didSet { degreeCache = nil }
+    }
     @Published private(set) var pendingUndo: PendingUndo?
+
+    /// degree は描画で毎フレーム・全ノード分呼ばれるためキャッシュする(リンク変更で無効化)
+    private var degreeCache: [UUID: Int]?
 
     private let fileURL: URL
     private var saveTask: Task<Void, Never>?
@@ -52,7 +57,15 @@ final class GraphStore: ObservableObject {
     }
 
     func degree(of id: UUID) -> Int {
-        links.reduce(0) { $0 + ((($1.from == id) || ($1.to == id)) ? 1 : 0) }
+        if degreeCache == nil {
+            var cache: [UUID: Int] = [:]
+            for link in links {
+                cache[link.from, default: 0] += 1
+                cache[link.to, default: 0] += 1
+            }
+            degreeCache = cache
+        }
+        return degreeCache?[id] ?? 0
     }
 
     func children(of id: UUID) -> [FolderNode] {
@@ -187,6 +200,42 @@ final class GraphStore: ObservableObject {
                 .filter { $0.title.lowercased().contains(q) || $0.note.lowercased().contains(q) }
                 .map(\.id)
         )
+    }
+
+    // MARK: - エクスポート
+
+    /// 全メモを Markdown で書き出す。
+    /// 親のないフォルダをルートとして階層をリスト化し、メモ本文はその下にインデントして並べる。
+    /// 複数親を持つノードは最初の親の下にだけ出し、循環があっても無限ループしない。
+    func exportMarkdown() -> String {
+        var lines: [String] = ["# natto memo", ""]
+        var visited = Set<UUID>()
+
+        func emit(_ node: FolderNode, depth: Int) {
+            let indent = String(repeating: "  ", count: depth)
+            let name = node.title.isEmpty ? "無題" : node.title
+            lines.append("\(indent)- **\(name)**")
+            if !node.note.isEmpty {
+                for line in node.note.split(separator: "\n", omittingEmptySubsequences: false) {
+                    lines.append("\(indent)  \(line)")
+                }
+            }
+            for child in children(of: node.id) where !visited.contains(child.id) {
+                visited.insert(child.id)
+                emit(child, depth: depth + 1)
+            }
+        }
+
+        for root in nodes where parents(of: root.id).isEmpty && !visited.contains(root.id) {
+            visited.insert(root.id)
+            emit(root, depth: 0)
+        }
+        // 循環のみで構成されどのルートからも辿れないノード
+        for node in nodes where !visited.contains(node.id) {
+            visited.insert(node.id)
+            emit(node, depth: 0)
+        }
+        return lines.joined(separator: "\n")
     }
 
     // MARK: - 永続化

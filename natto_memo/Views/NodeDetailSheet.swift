@@ -148,6 +148,12 @@ struct NodeDetailSheet: View {
                 } message: {
                     Text("リンクも一緒に削除されます。子フォルダ自体は残ります。")
                 }
+
+                // 作成・更新日時
+                Text("作成 \(node.createdAt.formatted(date: .abbreviated, time: .shortened))・更新 \(node.updatedAt.formatted(date: .abbreviated, time: .shortened))")
+                    .font(.system(.caption2, design: .rounded))
+                    .foregroundStyle(.tertiary)
+                    .frame(maxWidth: .infinity, alignment: .center)
             }
             .padding(20)
         }

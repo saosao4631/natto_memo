@@ -16,6 +16,7 @@ struct RootView: View {
     @State private var scale: CGFloat = 1.0
     @State private var showGuide = false
     @State private var showSettings = false
+    @State private var showList = false
     /// 検索ヒットを順に巡回するためのインデックス
     @State private var matchJumpIndex = 0
 
@@ -55,6 +56,37 @@ struct RootView: View {
                 }
                 .padding(.horizontal, 16)
                 .animation(.snappy, value: store.pendingUndo)
+
+                // サイドリスト(全メモ一覧)
+                if showList {
+                    Color.black.opacity(0.35)
+                        .ignoresSafeArea()
+                        .onTapGesture {
+                            withAnimation(.snappy) { showList = false }
+                        }
+                        .transition(.opacity)
+                    HStack(spacing: 0) {
+                        SideListView(
+                            store: store,
+                            onSelect: { node in
+                                withAnimation(.snappy) { showList = false }
+                                selectedID = node.id
+                                focusCamera(on: node)
+                            },
+                            onEdit: { node in
+                                withAnimation(.snappy) { showList = false }
+                                selectedID = node.id
+                                detailID = node.id
+                            },
+                            onClose: {
+                                withAnimation(.snappy) { showList = false }
+                            }
+                        )
+                        .frame(width: min(320, geo.size.width * 0.82))
+                        Spacer()
+                    }
+                    .transition(.move(edge: .leading))
+                }
             }
         }
         .preferredColorScheme(settings.colorScheme)
@@ -155,21 +187,26 @@ struct RootView: View {
     // MARK: - トップバー
 
     private func topBar(size: CGSize) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             if !isSearching {
-                HStack(spacing: 6) {
+                circleButton(systemImage: "sidebar.leading", label: "メモ一覧") {
+                    withAnimation(.snappy) { showList = true }
+                }
+                .accessibilityIdentifier("list-button")
+                HStack(spacing: 5) {
                     Circle()
                         .fill(Theme.accent)
                         .frame(width: 9, height: 9)
                         .shadow(color: Theme.accent.opacity(0.8), radius: 5)
                     Text("natto")
-                        .font(.system(.title3, design: .rounded).weight(.bold))
+                        .font(.system(.headline, design: .rounded).weight(.bold))
                     Text("memo")
-                        .font(.system(.title3, design: .rounded).weight(.light))
+                        .font(.system(.headline, design: .rounded).weight(.light))
                         .foregroundStyle(.secondary)
                 }
+                .fixedSize()
                 .transition(.opacity)
-                Spacer()
+                Spacer(minLength: 0)
             }
 
             if isSearching {
@@ -219,12 +256,8 @@ struct RootView: View {
                 }
                 .accessibilityIdentifier("fit-button")
                 circleButton(systemImage: "plus", label: "フォルダを追加") {
-                    let node = store.addNode(
-                        title: "",
-                        at: CGPoint(x: -pan.width, y: -pan.height)
-                    )
-                    selectedID = node.id
-                    detailID = node.id
+                    // 画面中央(ワールド座標)に作成
+                    createAndEdit(at: CGPoint(x: -pan.width, y: -pan.height))
                 }
                 .accessibilityIdentifier("add-button")
             }
@@ -301,10 +334,22 @@ struct RootView: View {
         guard !matched.isEmpty else { return }
         let node = matched[matchJumpIndex % matched.count]
         matchJumpIndex += 1
+        focusCamera(on: node)
+    }
+
+    /// 指定ノードへカメラを移動する
+    private func focusCamera(on node: FolderNode) {
         withAnimation(.smooth) {
             pan = CGSize(width: -node.x, height: -node.y)
             scale = max(scale, 0.9)
         }
+    }
+
+    /// 新規フォルダを作って選択し、すぐ名前を入力できるよう詳細シートを開く
+    private func createAndEdit(at point: CGPoint, parent: UUID? = nil) {
+        let node = store.addNode(title: "", at: point, parent: parent)
+        selectedID = node.id
+        detailID = node.id
     }
 
     // MARK: - リンクモードバナー
@@ -391,10 +436,7 @@ struct RootView: View {
                     detailID = node.id
                 }
                 cardButton("子を追加", systemImage: "plus") {
-                    let point = CGPoint(x: node.x + 60, y: node.y + 60)
-                    let child = store.addNode(title: "", at: point, parent: node.id)
-                    selectedID = child.id
-                    detailID = child.id
+                    createAndEdit(at: CGPoint(x: node.x + 60, y: node.y + 60), parent: node.id)
                 }
                 cardButton("リンク", systemImage: "link") {
                     withAnimation(.snappy) { linkingFrom = node.id }
@@ -422,68 +464,6 @@ struct RootView: View {
                 .background(Color.primary.opacity(0.08), in: Capsule())
         }
         .buttonStyle(.plain)
-    }
-}
-
-// MARK: - 操作ガイド
-
-/// ジェスチャ操作の一覧シート。初回起動時と「?」ボタンから表示する。
-struct GestureGuideSheet: View {
-    @Environment(\.dismiss) private var dismiss
-
-    private struct Item: Identifiable {
-        let id = UUID()
-        let icon: String
-        let title: String
-        let detail: String
-    }
-
-    private let items: [Item] = [
-        Item(icon: "hand.tap", title: "タップ", detail: "フォルダを選択。もう一度タップで解除"),
-        Item(icon: "plus.circle", title: "空白をダブルタップ", detail: "その場所に新しいフォルダを作成"),
-        Item(icon: "folder", title: "フォルダをダブルタップ", detail: "名前・メモの編集画面を開く"),
-        Item(icon: "hand.draw", title: "ドラッグ", detail: "フォルダを移動。勢いをつけて離すと投げられる"),
-        Item(icon: "link", title: "重ねて離す", detail: "フォルダ同士を重ねるとリンクがつながる"),
-        Item(icon: "scissors", title: "線をスワイプ", detail: "リンクの線を横切るようになぞると切断"),
-        Item(icon: "arrow.up.left.and.arrow.down.right", title: "ピンチ / 空白ドラッグ", detail: "ズームと画面の移動"),
-    ]
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    ForEach(items) { item in
-                        HStack(alignment: .top, spacing: 14) {
-                            Image(systemName: item.icon)
-                                .font(.system(size: 18, weight: .medium))
-                                .foregroundStyle(Theme.accent)
-                                .frame(width: 34, height: 34)
-                                .background(Color.primary.opacity(0.06), in: Circle())
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(item.title)
-                                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
-                                Text(item.detail)
-                                    .font(.system(.caption, design: .rounded))
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                        }
-                    }
-                }
-                .padding(20)
-            }
-            .navigationTitle("操作ガイド")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("閉じる") { dismiss() }
-                        .fontWeight(.semibold)
-                }
-            }
-        }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(.ultraThinMaterial)
     }
 }
 

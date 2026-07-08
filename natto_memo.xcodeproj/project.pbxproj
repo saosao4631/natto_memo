@@ -8,12 +8,14 @@
 
 /* Begin PBXBuildFile section */
 		005F0A1A046A7FD3B1B1A80A /* ForceLayoutEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5849A97B5EFADFEBFCD96635 /* ForceLayoutEngineTests.swift */; };
+		01069555EE165FA9075A6E5D /* SideListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EF8217F8461373255F637D9 /* SideListView.swift */; };
 		223FAC06B0129082EFA16E17 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9801469AD78C58B89F4A5203 /* AppSettings.swift */; };
 		24F5ED57276EF2903FCE52FE /* GraphGeometryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF70B2D50978AA7648543791 /* GraphGeometryTests.swift */; };
 		58F18199ABB5A2514C753928 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31A4C0DC2395B8C2DA38D424 /* RootView.swift */; };
 		5FDB8F2E51803BD1CFAA2B13 /* ForceLayoutEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DCFA6778442E1331A97CBFC /* ForceLayoutEngine.swift */; };
 		653B149331DDD6DB4F7A751E /* ModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA8F99E42826C4F65CFDAF09 /* ModelTests.swift */; };
 		66798C6B7826D4B8A066CC18 /* GraphStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 831F08F435A3F5AC42BE9A75 /* GraphStore.swift */; };
+		679786FFA27971AD7864F1DE /* GestureGuideSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D4742B897EB59E6AAF8C3AE /* GestureGuideSheet.swift */; };
 		68457F20BD5FF9573C518D30 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77F928B2D3E858916644A05E /* Theme.swift */; };
 		73A96F5BC5DDDE4480B647CB /* NattoMemoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84A55DE0556CA548EA527F24 /* NattoMemoApp.swift */; };
 		77C394AB2279DA3BFD6A04D1 /* FolderNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4124054E901D69D1D47C0B3D /* FolderNode.swift */; };
@@ -21,9 +23,11 @@
 		7A24FB5739D7212732D885C6 /* NattoMemoUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A259515B7817DED133CA2391 /* NattoMemoUITests.swift */; };
 		84D6A9FC9BDE155B121281D2 /* GraphGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F334FE0990932231348DEBD /* GraphGeometry.swift */; };
 		8E8AC00CCB2C76C51C84315A /* SettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED03267AE5E7AE1BB48779CE /* SettingsSheet.swift */; };
+		9578E9A8CD31C3015A3C5CFA /* GraphCanvasView+Drawing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 141809094DEB3BACFFDAB2D4 /* GraphCanvasView+Drawing.swift */; };
 		97D6B9C3EC3E7EE7670FB2F2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 366FD6B0C501BDEBB77A7610 /* Assets.xcassets */; };
 		9F25FA9D1AB6DBC928F5DA83 /* GraphStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C1D9CC3CA47EBD418B7F32E /* GraphStoreTests.swift */; };
 		E23CA7E1873775C938D532E3 /* GraphCanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9965A46074F6B7BBD7F52AE /* GraphCanvasView.swift */; };
+		E511A1B9376AC698E35A295B /* GraphCanvasView+Gestures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C25BBB22A79415FAFDB423B /* GraphCanvasView+Gestures.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -44,7 +48,9 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		0D4742B897EB59E6AAF8C3AE /* GestureGuideSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GestureGuideSheet.swift; sourceTree = "<group>"; };
 		0DCFA6778442E1331A97CBFC /* ForceLayoutEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForceLayoutEngine.swift; sourceTree = "<group>"; };
+		141809094DEB3BACFFDAB2D4 /* GraphCanvasView+Drawing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GraphCanvasView+Drawing.swift"; sourceTree = "<group>"; };
 		26367E829069880C2A4C6071 /* NodeDetailSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NodeDetailSheet.swift; sourceTree = "<group>"; };
 		31A4C0DC2395B8C2DA38D424 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		366FD6B0C501BDEBB77A7610 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -53,10 +59,12 @@
 		4F334FE0990932231348DEBD /* GraphGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphGeometry.swift; sourceTree = "<group>"; };
 		5849A97B5EFADFEBFCD96635 /* ForceLayoutEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForceLayoutEngineTests.swift; sourceTree = "<group>"; };
 		77F928B2D3E858916644A05E /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		7EF8217F8461373255F637D9 /* SideListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SideListView.swift; sourceTree = "<group>"; };
 		8145492905AE4C638BE98293 /* natto_memoTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = natto_memoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		831F08F435A3F5AC42BE9A75 /* GraphStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphStore.swift; sourceTree = "<group>"; };
 		84A55DE0556CA548EA527F24 /* NattoMemoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NattoMemoApp.swift; sourceTree = "<group>"; };
 		8A24A31E18E5762FC42D2BC7 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		8C25BBB22A79415FAFDB423B /* GraphCanvasView+Gestures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GraphCanvasView+Gestures.swift"; sourceTree = "<group>"; };
 		9801469AD78C58B89F4A5203 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		A259515B7817DED133CA2391 /* NattoMemoUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NattoMemoUITests.swift; sourceTree = "<group>"; };
 		A9965A46074F6B7BBD7F52AE /* GraphCanvasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphCanvasView.swift; sourceTree = "<group>"; };
@@ -148,10 +156,14 @@
 		D3574588225FD54539088970 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				0D4742B897EB59E6AAF8C3AE /* GestureGuideSheet.swift */,
 				A9965A46074F6B7BBD7F52AE /* GraphCanvasView.swift */,
+				141809094DEB3BACFFDAB2D4 /* GraphCanvasView+Drawing.swift */,
+				8C25BBB22A79415FAFDB423B /* GraphCanvasView+Gestures.swift */,
 				26367E829069880C2A4C6071 /* NodeDetailSheet.swift */,
 				31A4C0DC2395B8C2DA38D424 /* RootView.swift */,
 				ED03267AE5E7AE1BB48779CE /* SettingsSheet.swift */,
+				7EF8217F8461373255F637D9 /* SideListView.swift */,
 				77F928B2D3E858916644A05E /* Theme.swift */,
 			);
 			path = Views;
@@ -297,6 +309,9 @@
 				223FAC06B0129082EFA16E17 /* AppSettings.swift in Sources */,
 				77C394AB2279DA3BFD6A04D1 /* FolderNode.swift in Sources */,
 				5FDB8F2E51803BD1CFAA2B13 /* ForceLayoutEngine.swift in Sources */,
+				679786FFA27971AD7864F1DE /* GestureGuideSheet.swift in Sources */,
+				9578E9A8CD31C3015A3C5CFA /* GraphCanvasView+Drawing.swift in Sources */,
+				E511A1B9376AC698E35A295B /* GraphCanvasView+Gestures.swift in Sources */,
 				E23CA7E1873775C938D532E3 /* GraphCanvasView.swift in Sources */,
 				84D6A9FC9BDE155B121281D2 /* GraphGeometry.swift in Sources */,
 				66798C6B7826D4B8A066CC18 /* GraphStore.swift in Sources */,
@@ -304,6 +319,7 @@
 				78E90943580137360EC1AA1F /* NodeDetailSheet.swift in Sources */,
 				58F18199ABB5A2514C753928 /* RootView.swift in Sources */,
 				8E8AC00CCB2C76C51C84315A /* SettingsSheet.swift in Sources */,
+				01069555EE165FA9075A6E5D /* SideListView.swift in Sources */,
 				68457F20BD5FF9573C518D30 /* Theme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

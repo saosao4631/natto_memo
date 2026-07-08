@@ -178,6 +178,46 @@ final class GraphStoreTests: XCTestCase {
         XCTAssertTrue(store.links.isEmpty)
     }
 
+    // MARK: - エクスポート
+
+    func testExportMarkdownBuildsHierarchyWithNotes() {
+        let store = makeStore()
+        let root = store.addNode(title: "ルート", note: "1行目\n2行目", at: .zero)
+        let child = store.addNode(title: "子", at: .zero, parent: root.id)
+        store.addNode(title: "孫", at: .zero, parent: child.id)
+
+        let md = store.exportMarkdown()
+        let lines = md.split(separator: "\n").map(String.init)
+
+        XCTAssertEqual(lines[0], "# natto memo")
+        XCTAssertTrue(lines.contains("- **ルート**"))
+        XCTAssertTrue(lines.contains("  1行目"), "メモ本文はインデントされて含まれる")
+        XCTAssertTrue(lines.contains("  2行目"))
+        XCTAssertTrue(lines.contains("  - **子**"), "子は1段深い")
+        XCTAssertTrue(lines.contains("    - **孫**"), "孫は2段深い")
+    }
+
+    func testExportMarkdownIncludesOrphanAndUntitled() {
+        let store = makeStore()
+        store.addNode(title: "", at: .zero)
+
+        let md = store.exportMarkdown()
+        XCTAssertTrue(md.contains("- **無題**"), "孤立・無題ノードもルートとして出力される")
+    }
+
+    func testExportMarkdownSurvivesCycle() {
+        let store = makeStore()
+        let a = store.addNode(title: "A", at: .zero)
+        let b = store.addNode(title: "B", at: .zero, parent: a.id)
+        store.linkNodes(parent: b.id, child: a.id) // A→B→A の循環
+
+        let md = store.exportMarkdown()
+        XCTAssertTrue(md.contains("**A**"))
+        XCTAssertTrue(md.contains("**B**"))
+        // 循環しても各ノードは1回だけ出力される
+        XCTAssertEqual(md.components(separatedBy: "**A**").count - 1, 1)
+    }
+
     // MARK: - 検索
 
     func testSearchMatchesTitleAndNote() {

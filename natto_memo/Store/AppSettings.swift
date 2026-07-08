@@ -44,15 +44,41 @@ final class AppSettings: ObservableObject {
         }
     }
 
+    enum LabelStyle: String, CaseIterable, Identifiable {
+        case below
+        case inside
+
+        var id: String { rawValue }
+
+        var label: String {
+            switch self {
+            case .below: return "ノードの下"
+            case .inside: return "ノードの中"
+            }
+        }
+    }
+
     @Published var backgroundStyle: BackgroundStyle {
         didSet { defaults.set(backgroundStyle.rawValue, forKey: Keys.backgroundStyle) }
     }
     @Published var nodeShape: NodeShape {
         didSet { defaults.set(nodeShape.rawValue, forKey: Keys.nodeShape) }
     }
-    /// リンク線の親側を太くして親→子の向きを見せる
+    /// リンク線を親側が太い「粘りのある糸」にして親→子の向きを見せる
     @Published var taperedEdges: Bool {
         didSet { defaults.set(taperedEdges, forKey: Keys.taperedEdges) }
+    }
+    /// フォルダ名の表示位置(ノードの下 / ノードの中)
+    @Published var labelStyle: LabelStyle {
+        didSet { defaults.set(labelStyle.rawValue, forKey: Keys.labelStyle) }
+    }
+    /// ノードのグロー(発光)表示
+    @Published var nodeGlow: Bool {
+        didSet { defaults.set(nodeGlow, forKey: Keys.nodeGlow) }
+    }
+    /// リンクしたノード同士が引き合う力。1.0 が標準(0.4=ゆるい 〜 2.0=強い)
+    @Published var attraction: Double {
+        didSet { defaults.set(attraction, forKey: Keys.attraction) }
     }
     @Published private(set) var backgroundImage: UIImage?
 
@@ -60,6 +86,9 @@ final class AppSettings: ObservableObject {
         static let backgroundStyle = "settings.backgroundStyle"
         static let nodeShape = "settings.nodeShape"
         static let taperedEdges = "settings.taperedEdges"
+        static let labelStyle = "settings.labelStyle"
+        static let nodeGlow = "settings.nodeGlow"
+        static let attraction = "settings.attraction"
     }
 
     private let defaults: UserDefaults
@@ -74,6 +103,12 @@ final class AppSettings: ObservableObject {
         backgroundStyle = BackgroundStyle(rawValue: defaults.string(forKey: Keys.backgroundStyle) ?? "") ?? .dark
         nodeShape = NodeShape(rawValue: defaults.string(forKey: Keys.nodeShape) ?? "") ?? .circle
         taperedEdges = defaults.bool(forKey: Keys.taperedEdges)
+        labelStyle = LabelStyle(rawValue: defaults.string(forKey: Keys.labelStyle) ?? "") ?? .below
+        // 未設定なら ON(bool(forKey:) は未設定を false にしてしまうため object で判定)
+        nodeGlow = defaults.object(forKey: Keys.nodeGlow) as? Bool ?? true
+        // 未設定(0)なら標準の 1.0
+        let storedAttraction = defaults.double(forKey: Keys.attraction)
+        attraction = storedAttraction == 0 ? 1.0 : min(max(storedAttraction, 0.4), 2.0)
 
         if let data = try? Data(contentsOf: imageURL) {
             backgroundImage = UIImage(data: data)

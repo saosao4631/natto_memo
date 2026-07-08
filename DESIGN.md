@@ -37,15 +37,19 @@ natto_memo/
 │   └── FolderNode.swift          # FolderNode / FolderLink / GraphDocument(全てstruct+Codable)
 ├── Store/
 │   ├── GraphStore.swift          # グラフ状態管理・Undo・検索・JSON永続化(@MainActor ObservableObject)
-│   └── AppSettings.swift         # 外観設定(背景/ノード形状/テーパー線)+ UserDefaults・画像永続化
+│   └── AppSettings.swift         # 外観設定(背景/ノード形状/ラベル位置/発光/糸)+ UserDefaults・画像永続化
 ├── Engine/
 │   ├── ForceLayoutEngine.swift   # 力学レイアウト(反発/バネ/中心重力/減衰/settle判定)
 │   └── GraphGeometry.swift       # 線分交差・点と線分の距離(スワイプ切断用)
 ├── Views/
-│   ├── RootView.swift            # 画面構成・トップバー・検索・Undoトースト・選択カード・GestureGuideSheet
-│   ├── GraphCanvasView.swift     # Canvas描画+全ジェスチャ(最重要・最大のファイル)
+│   ├── RootView.swift            # 画面構成・トップバー・検索・Undoトースト・選択カード・カメラ制御
+│   ├── GraphCanvasView.swift     # キャンバス本体: 状態・シミュレーション・座標変換(最重要)
+│   ├── GraphCanvasView+Gestures.swift # ジェスチャと当たり判定(状態機械は§7)
+│   ├── GraphCanvasView+Drawing.swift  # Canvas描画(グリッド/エッジ/ノード/ラベル/演出、§5)
 │   ├── NodeDetailSheet.swift     # フォルダ詳細編集シート
-│   ├── SettingsSheet.swift       # 外観設定シート(PhotosPicker含む)
+│   ├── SettingsSheet.swift       # 外観設定シート(PhotosPicker・引き合う力スライダー含む)
+│   ├── SideListView.swift        # サイドリスト(全メモ一覧・絞り込み・並び替え・Markdown共有)
+│   ├── GestureGuideSheet.swift   # 操作ガイドシート
 │   └── Theme.swift               # 色定数・パレット・Haptics
 └── Resources/                    # Assets / Info.plist
 natto_memoTests/                  # ユニットテスト(Engine/Geometry/Store/Model)
@@ -82,20 +86,26 @@ xcodebuild -project natto_memo.xcodeproj -scheme natto_memo \
 - `pan` は **ワールド単位**(RootView が @State で保持、キャンバスへ Binding)。scale は 0.25〜3.0
 - カメラを特定ノードに向ける: `pan = (-node.x, -node.y)`(検索ジャンプ・全体表示が使用)
 
-## 5. 描画パイプライン(GraphCanvasView.draw)
+## 5. 描画パイプライン(GraphCanvasView+Drawing.swift の draw)
 
-毎フレーム Canvas に以下の順で描く(即時モード。差分管理はしない):
+毎フレーム Canvas に以下の順で描く(即時モード。差分管理はしない)。
+レイヤーごとに drawDotGrid / drawEdges / drawLinkingPreview / drawNodes / drawNodeLabel /
+drawSnapHighlight / drawSliceTrail / drawCutSparks に分割されており、
+減光計算は DimInfo 構造体(検索・選択状態から alpha を返す)に集約されている:
 
 1. ドットグリッド(ワールド追従。step = 30 * scale、6px未満なら省略)
-2. エッジ(from=親)。テーパー設定ONなら親側が太い台形を fill、OFFなら stroke
+2. エッジ(from=親)。糸設定ONなら `viscousEdgePath`(親側が太く中央がくびれた曲線輪郭)を fill、OFFなら stroke
    - 選択ノードに接続するエッジはアクセント色+親→子へ流れる光点
 3. リンクモードのプレビュー破線(起点ノード→指先、dashPhase をアニメーション)
-4. ノード: 外側グロー(blur大・薄い)→ 内側グロー → 本体 → 選択パルスリング(sin波)
-   → リンク起点破線リング → 検索ヒットリング → ラベル(scale>0.45)
+4. ノード: 外側グロー(blur大・薄い)→ 内側グロー(いずれも nodeGlow 設定OFFなら省略)→ 本体
+   → 選択パルスリング(sin波)→ リンク起点破線リング → 検索ヒットリング
+   → ラベル(labelStyle=below: ノード下・scale>0.45で表示 / inside: ノード内に resolve+measure して流し込み。
+     inside時は insideBoost=1.3 でノード半径が拡大され、文字色は Theme.labelOnNode で白/黒を自動選択)
 5. 吸着予告(破線+相手リング)、スワイプ切断の軌跡、切断スパーク
 
 **ノード形状**: `nodePath(center:radius:)` が設定(丸/四角/横長)に応じたPathを返す。
-本体・グロー・全リングがこれを使うので、形状追加はこの関数と当たり判定・ラベル位置(`labelOffset`)の対応だけでよい。
+本体・グロー・全リングがこれを使うので、形状追加はこの関数と当たり判定・ラベル位置(`labelOffset`)・
+inside ラベルの流し込み矩形(box)の対応だけでよい。
 
 **描画色**: `ink`(ライト背景なら黒、それ以外は白)を線・ラベル・グリッドの基調に使う。
 Theme の固定色を Canvas 内で直接使うのは accent とノードカラーのみにすること。
@@ -112,9 +122,11 @@ Theme の固定色を Canvas 内で直接使うのは accent とノードカラ�
 主要パラメータ(ForceLayoutEngine.Parameters):
 repulsion 16000 / maxRepulsion 1600 / springStiffness 2.6 / restLength 110 /
 centerPull 0.5 / damping 0.82 / maxSpeed 700 / settleThreshold 3。
+バネ系3つは設定「ノードの引き合う力」(attraction 0.4〜2.0)から GraphCanvasView.applyAttraction() が上書きする:
+stiffness = 2.6*a / restLength = max(50, 170-60a) / centerPull = 0.5*a。onChange で即反映+wake。
 反発は全ペア O(n²)。数百ノードまでが設計範囲(限界は TECH_SUMMARY.md 参照)。
 
-## 7. ジェスチャの状態機械(GraphCanvasView.dragState)
+## 7. ジェスチャの状態機械(GraphCanvasView+Gestures.swift の dragState)
 
 ```
 idle ─ ドラッグ開始位置で分岐:
@@ -139,21 +151,28 @@ onEnded:
 - トーストの自動消滅は **RootView 側**の `.task(id: undo.id)` + 4秒スリープで実装。
   スリープがキャンセルされた場合に clearUndo しないよう `Task.isCancelled` を必ず確認すること
 
+## 8.5 Store のパフォーマンス
+
+- `degree(of:)` は描画で毎フレーム・全ノード分呼ばれるため辞書キャッシュしている。
+  links の didSet で無効化されるので、リンクを変更する新APIを足しても自動で追従する
+- `exportMarkdown()` は共有シートを開く際に評価される。数百ノード規模なら問題ない
+
 ## 9. 永続化の設計
 
 - GraphStore: 変更APIは全て `scheduleSave()`(0.8秒デバウンス)を呼ぶ。`saveNow()` は即時+atomic
 - RootView が scenePhase を監視し、background/inactive で `saveNow()`(デバウンス中のデータ消失防止。消すな)
 - 保存先URLはコンストラクタ注入(テストは一時ファイルに向ける)。`seedIfEmpty` も注入可能
-- AppSettings: プロパティの didSet で UserDefaults へ即書き込み。背景画像は Documents に生データ保存し、初期化時に「画像設定なのに画像がない」ならダークへフォールバック
+- AppSettings: プロパティの didSet で UserDefaults へ即書き込み。背景画像は Documents に生データ保存し、初期化時に「画像設定なのに画像がない」ならダークへフォールバック。
+  デフォルトが true のトグル(nodeGlow)は `bool(forKey:)` だと未設定が false になるため `object(forKey:) as? Bool ?? true` で読むこと
 
 ## 10. テスト戦略
 
-- **ユニットテスト(36件)**: Engine(物理挙動)・Geometry(幾何)・Store(CRUD/リンク/Undo/検索/永続化)・Model(Codable/壊れたファイル)。シミュレータ描画なしで一瞬で回る
+- **ユニットテスト(39件)**: Engine(物理挙動)・Geometry(幾何)・Store(CRUD/リンク/Undo/検索/エクスポート/永続化)・Model(Codable/壊れたファイル)。シミュレータ描画なしで一瞬で回る
 - **UIテスト(5件)**: 実ジェスチャで選択カード/詳細シート/新規作成/検索/スワイプ切断/ドラッグリンクを検証
 - Canvas は1枚絵で UIテストから要素が見えないため、`-uitest-reset` 起動時のみ
   ノード座標マーカー(`node-<タイトル>`)とリンク本数(`link-count`)を不可視のアクセシビリティ要素で公開している
 - **UIテストが依存している識別子・文言(変更時はテストも直すこと)**:
-  - accessibilityIdentifier: `add-button` `search-button` `fit-button` `settings-button` `link-count` `node-*`
+  - accessibilityIdentifier: `add-button` `search-button` `fit-button` `settings-button` `list-button` `link-count` `node-*`
   - ボタン文言: 「開く」「子フォルダを追加」「完了」「キャンセル」、TextField「フォルダを検索」
   - シードデータのノード名とリンク数(7本)
 - 教訓: 「テストが通る」ことと「機能が動く」ことは別(TEST_ITEMS.txt §7 参照)。
@@ -162,6 +181,8 @@ onEnded:
 ## 11. コーディング規約(このリポジトリの流儀)
 
 - コメント・UI文言は日本語。「なぜそうするか」を書く(何をするかの逐語コメントは書かない)
+- GraphCanvasView は3ファイル(本体/Gestures/Drawing)の extension 構成。ファイルをまたいで参照する
+  メンバーは private にできない(internal のまま)。新メンバーを足すときは置き場所と可視性に注意
 - 外部ライブラリを追加しない(依存ゼロ方針)
 - フォントは `.system(..., design: .rounded)` で統一
 - UI背景の薄い塗り/枠線は `Color.primary.opacity(...)` を使う(ライトモード対応のため。`.white.opacity` は不可)

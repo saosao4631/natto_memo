@@ -1,7 +1,7 @@
 import SwiftUI
 import PhotosUI
 
-/// 外観設定シート。背景・ノードの形・リンク線の見た目を切り替える。
+/// 外観設定シート。背景・ノードの形・ラベル位置・レイアウト・効果を切り替える。
 struct SettingsSheet: View {
     @ObservedObject var settings: AppSettings
 
@@ -15,7 +15,9 @@ struct SettingsSheet: View {
                 VStack(alignment: .leading, spacing: 26) {
                     backgroundSection
                     nodeShapeSection
-                    edgeSection
+                    labelSection
+                    layoutSection
+                    effectSection
                     guideSection
                 }
                 .padding(20)
@@ -100,13 +102,10 @@ struct SettingsSheet: View {
     }
 
     private func backgroundOption(_ style: AppSettings.BackgroundStyle, @ViewBuilder preview: () -> some View) -> some View {
-        Button {
-            if style == .image && settings.backgroundImage == nil {
-                // 画像未設定なら選択だけさせて、写真を選んだ時点で切り替わる
-                settings.backgroundStyle = .image
-            } else {
-                settings.backgroundStyle = style
-            }
+        let isSelected = settings.backgroundStyle == style
+        return Button {
+            // 画像未設定でも「画像」を選べる(写真を選んだ時点で反映される)
+            settings.backgroundStyle = style
         } label: {
             VStack(spacing: 6) {
                 preview()
@@ -115,18 +114,18 @@ struct SettingsSheet: View {
                     .overlay {
                         RoundedRectangle(cornerRadius: 10)
                             .strokeBorder(
-                                settings.backgroundStyle == style ? Theme.accent : Color.primary.opacity(0.12),
-                                lineWidth: settings.backgroundStyle == style ? 2 : 1
+                                isSelected ? Theme.accent : Color.primary.opacity(0.12),
+                                lineWidth: isSelected ? 2 : 1
                             )
                     }
                 Text(style.label)
                     .font(.system(.caption, design: .rounded).weight(.semibold))
-                    .foregroundStyle(settings.backgroundStyle == style ? .primary : .secondary)
+                    .foregroundStyle(isSelected ? .primary : .secondary)
             }
         }
         .buttonStyle(.plain)
         .accessibilityLabel("背景 \(style.label)")
-        .accessibilityAddTraits(settings.backgroundStyle == style ? .isSelected : [])
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     // MARK: - ノードの形
@@ -136,9 +135,11 @@ struct SettingsSheet: View {
             sectionLabel("ノードの形")
             HStack(spacing: 10) {
                 ForEach(AppSettings.NodeShape.allCases) { shape in
-                    Button {
-                        settings.nodeShape = shape
-                    } label: {
+                    choiceButton(
+                        isSelected: settings.nodeShape == shape,
+                        accessibilityLabel: "ノードの形 \(shape.label)",
+                        action: { settings.nodeShape = shape }
+                    ) {
                         VStack(spacing: 6) {
                             Image(systemName: shape.icon)
                                 .font(.system(size: shape == .wide ? 16 : 20))
@@ -148,42 +149,81 @@ struct SettingsSheet: View {
                                 .font(.system(.caption, design: .rounded).weight(.semibold))
                                 .foregroundStyle(settings.nodeShape == shape ? .primary : .secondary)
                         }
-                        .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
-                        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 12)
-                                .strokeBorder(
-                                    settings.nodeShape == shape ? Theme.accent : .clear,
-                                    lineWidth: 2
-                                )
-                        }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("ノードの形 \(shape.label)")
-                    .accessibilityAddTraits(settings.nodeShape == shape ? .isSelected : [])
                 }
             }
         }
     }
 
-    // MARK: - リンク線
+    // MARK: - ラベル位置
 
-    private var edgeSection: some View {
+    private var labelSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionLabel("リンク線")
-            Toggle(isOn: $settings.taperedEdges) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("親側を太くする")
-                        .font(.system(.subheadline, design: .rounded).weight(.semibold))
-                    Text("線が親フォルダ側で太く、子側で細くなり、つながりの向きが分かります")
-                        .font(.system(.caption, design: .rounded))
-                        .foregroundStyle(.secondary)
+            sectionLabel("フォルダ名の表示")
+            HStack(spacing: 10) {
+                ForEach(AppSettings.LabelStyle.allCases) { style in
+                    choiceButton(
+                        isSelected: settings.labelStyle == style,
+                        accessibilityLabel: "フォルダ名を\(style.label)に表示",
+                        action: { settings.labelStyle = style }
+                    ) {
+                        Text(style.label)
+                            .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                            .foregroundStyle(settings.labelStyle == style ? .primary : .secondary)
+                            .padding(.vertical, 12)
+                    }
                 }
             }
-            .tint(Theme.accent)
+            Text("「ノードの中」では文字が収まるようにノードが少し大きくなります")
+                .font(.system(.caption, design: .rounded))
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    // MARK: - レイアウト
+
+    private var layoutSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            sectionLabel("レイアウト")
+            VStack(alignment: .leading, spacing: 8) {
+                Text("ノードの引き合う力")
+                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                HStack(spacing: 10) {
+                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Slider(value: $settings.attraction, in: 0.4...2.0)
+                        .tint(Theme.accent)
+                        .accessibilityLabel("ノードの引き合う力")
+                    Image(systemName: "arrow.down.right.and.arrow.up.left")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Text("強くするほど、つながったフォルダ同士が近くに寄り集まります")
+                    .font(.system(.caption, design: .rounded))
+                    .foregroundStyle(.secondary)
+            }
             .padding(14)
-            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
+            .background(cardBackground, in: RoundedRectangle(cornerRadius: 12))
+        }
+    }
+
+    // MARK: - 見た目の効果
+
+    private var effectSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            sectionLabel("効果")
+            settingToggle(
+                "ノードを発光させる",
+                description: "OFFにするとグローが消え、すっきりした見た目になります",
+                isOn: $settings.nodeGlow
+            )
+            settingToggle(
+                "リンク線を粘りのある糸にする",
+                description: "納豆の糸のように親側が太く、中央がくびれて子側へ細く伸びます",
+                isOn: $settings.taperedEdges
+            )
         }
     }
 
@@ -205,9 +245,15 @@ struct SettingsSheet: View {
                     .foregroundStyle(.tertiary)
             }
             .padding(14)
-            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
+            .background(cardBackground, in: RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
+    }
+
+    // MARK: - 共通部品
+
+    private var cardBackground: some ShapeStyle {
+        Color.primary.opacity(0.05)
     }
 
     private func sectionLabel(_ text: String) -> some View {
@@ -215,5 +261,42 @@ struct SettingsSheet: View {
             .font(.system(.caption, design: .rounded).weight(.semibold))
             .foregroundStyle(.secondary)
             .textCase(.uppercase)
+    }
+
+    /// 横並びの選択肢ボタン(選択中はアクセント枠)
+    private func choiceButton(
+        isSelected: Bool,
+        accessibilityLabel: String,
+        action: @escaping () -> Void,
+        @ViewBuilder content: () -> some View
+    ) -> some View {
+        Button(action: action) {
+            content()
+                .frame(maxWidth: .infinity)
+                .background(cardBackground, in: RoundedRectangle(cornerRadius: 12))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12)
+                        .strokeBorder(isSelected ? Theme.accent : .clear, lineWidth: 2)
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    /// タイトル+説明つきのトグルカード
+    private func settingToggle(_ title: String, description: String, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                Text(description)
+                    .font(.system(.caption, design: .rounded))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .tint(Theme.accent)
+        .padding(14)
+        .background(cardBackground, in: RoundedRectangle(cornerRadius: 12))
     }
 }
