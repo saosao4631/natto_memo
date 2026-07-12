@@ -120,10 +120,10 @@ RootView(常時表示)
 
 ## 9. 永続化
 
-- 保存先: `Documents/natto_graph_v2.json`(ノード+リンクの GraphDocument を ISO8601 日付の JSON で保存)
-- タイミング: 変更から0.8秒のデバウンス後に保存。アプリがバックグラウンド/非アクティブになる瞬間は即時保存
-- 書き込みは atomic(途中クラッシュでもファイルが壊れない)
-- 壊れたファイル・読めないファイルは無視して空の状態で起動(クラッシュしない)
+- 保存先: SwiftData(端末内のローカル SQLite = `Library/Application Support/default.store`)
+- **完全ローカル**: CloudKit/iCloud 同期は設定していないため、メモの内容が端末の外へ送信されることは一切ない
+- タイミング: 変更から0.8秒のデバウンス後に差分同期で保存。アプリがバックグラウンド/非アクティブになる瞬間は即時保存
+- 旧バージョン(JSONファイル保存)からの移行: 初回起動時に `Documents/natto_graph_v2.json` があれば自動で取り込み、`.imported` にリネームして再取り込みを防ぐ。壊れたJSONは無視して空の状態で起動(クラッシュしない)
 - レイアウト座標はシミュレーション静止時にまとめて書き戻す
 - 設定: UserDefaults(`settings.backgroundStyle` / `settings.nodeShape` / `settings.taperedEdges` / `settings.labelStyle` / `settings.nodeGlow` / `settings.attraction`)。背景画像は `Documents/background_image.dat`
 

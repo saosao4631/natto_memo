@@ -1,23 +1,29 @@
 import XCTest
+import SwiftData
 @testable import natto_memo
 
 @MainActor
 final class GraphStoreTests: XCTestCase {
-    private var tempURL: URL!
+    private var container: ModelContainer!
+    /// 実在しないパスを渡して、テスト実行ホストの実データが旧JSON移行として取り込まれるのを防ぐ
+    private var missingLegacyURL: URL!
 
     override func setUp() {
         super.setUp()
-        tempURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("natto_test_\(UUID().uuidString).json")
+        let schema = Schema([FolderNodeRecord.self, FolderLinkRecord.self])
+        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        container = try! ModelContainer(for: schema, configurations: [config])
+        missingLegacyURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("natto_missing_\(UUID().uuidString).json")
     }
 
     override func tearDown() {
-        try? FileManager.default.removeItem(at: tempURL)
+        container = nil
         super.tearDown()
     }
 
     private func makeStore(seed: Bool = false) -> GraphStore {
-        GraphStore(fileURL: tempURL, seedIfEmpty: seed)
+        GraphStore(container: container, legacyFileURL: missingLegacyURL, seedIfEmpty: seed)
     }
 
     // MARK: - CRUD
@@ -239,7 +245,7 @@ final class GraphStoreTests: XCTestCase {
         store.addNode(title: "子", at: .zero, parent: parent.id)
         store.saveNow()
 
-        let reloaded = GraphStore(fileURL: tempURL, seedIfEmpty: false)
+        let reloaded = GraphStore(container: container, legacyFileURL: missingLegacyURL, seedIfEmpty: false)
         XCTAssertEqual(reloaded.nodes.count, 2)
         XCTAssertEqual(reloaded.links.count, 1)
         XCTAssertEqual(reloaded.node(parent.id)?.title, "永続化テスト")
@@ -252,7 +258,7 @@ final class GraphStoreTests: XCTestCase {
         store.commitPositions([node.id: CGPoint(x: 111, y: -222)])
         store.saveNow()
 
-        let reloaded = GraphStore(fileURL: tempURL, seedIfEmpty: false)
+        let reloaded = GraphStore(container: container, legacyFileURL: missingLegacyURL, seedIfEmpty: false)
         XCTAssertEqual(reloaded.node(node.id)?.x ?? 0, 111, accuracy: 0.001)
         XCTAssertEqual(reloaded.node(node.id)?.y ?? 0, -222, accuracy: 0.001)
     }
@@ -262,7 +268,7 @@ final class GraphStoreTests: XCTestCase {
         XCTAssertFalse(store.nodes.isEmpty, "初回起動はサンプルデータを生成する")
         XCTAssertFalse(store.links.isEmpty)
 
-        let reloaded = GraphStore(fileURL: tempURL, seedIfEmpty: true)
+        let reloaded = GraphStore(container: container, legacyFileURL: missingLegacyURL, seedIfEmpty: true)
         XCTAssertEqual(reloaded.nodes.count, store.nodes.count, "2回目以降は再シードしない")
     }
 }

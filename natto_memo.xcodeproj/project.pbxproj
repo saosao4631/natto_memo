@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		005F0A1A046A7FD3B1B1A80A /* ForceLayoutEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5849A97B5EFADFEBFCD96635 /* ForceLayoutEngineTests.swift */; };
 		01069555EE165FA9075A6E5D /* SideListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EF8217F8461373255F637D9 /* SideListView.swift */; };
+		022C5C1013EEBB0ADD490CEF /* PersistentModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0938728C89EB6CCE80DC7C84 /* PersistentModels.swift */; };
 		223FAC06B0129082EFA16E17 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9801469AD78C58B89F4A5203 /* AppSettings.swift */; };
 		24F5ED57276EF2903FCE52FE /* GraphGeometryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF70B2D50978AA7648543791 /* GraphGeometryTests.swift */; };
 		58F18199ABB5A2514C753928 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31A4C0DC2395B8C2DA38D424 /* RootView.swift */; };
@@ -48,6 +49,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		0938728C89EB6CCE80DC7C84 /* PersistentModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistentModels.swift; sourceTree = "<group>"; };
 		0D4742B897EB59E6AAF8C3AE /* GestureGuideSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GestureGuideSheet.swift; sourceTree = "<group>"; };
 		0DCFA6778442E1331A97CBFC /* ForceLayoutEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForceLayoutEngine.swift; sourceTree = "<group>"; };
 		141809094DEB3BACFFDAB2D4 /* GraphCanvasView+Drawing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GraphCanvasView+Drawing.swift"; sourceTree = "<group>"; };
@@ -92,6 +94,7 @@
 			children = (
 				9801469AD78C58B89F4A5203 /* AppSettings.swift */,
 				831F08F435A3F5AC42BE9A75 /* GraphStore.swift */,
+				0938728C89EB6CCE80DC7C84 /* PersistentModels.swift */,
 			);
 			path = Store;
 			sourceTree = "<group>";
@@ -317,6 +320,7 @@
 				66798C6B7826D4B8A066CC18 /* GraphStore.swift in Sources */,
 				73A96F5BC5DDDE4480B647CB /* NattoMemoApp.swift in Sources */,
 				78E90943580137360EC1AA1F /* NodeDetailSheet.swift in Sources */,
+				022C5C1013EEBB0ADD490CEF /* PersistentModels.swift in Sources */,
 				58F18199ABB5A2514C753928 /* RootView.swift in Sources */,
 				8E8AC00CCB2C76C51C84315A /* SettingsSheet.swift in Sources */,
 				01069555EE165FA9075A6E5D /* SideListView.swift in Sources */,

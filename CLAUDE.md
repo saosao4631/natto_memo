@@ -15,7 +15,7 @@
 xcodegen generate   # ファイル追加・削除後は必須(.xcodeproj は生成物)
 xcodebuild -project natto_memo.xcodeproj -scheme natto_memo \
   -destination 'platform=iOS Simulator,name=iPhone 17' build   # ビルド
-xcodebuild ... test                                # 全テスト(ユニット39+UI5)
+xcodebuild ... test                                # 全テスト(ユニット40+UI5)
 xcodebuild ... test -only-testing:natto_memoTests  # ユニットのみ(高速)
 ```
 

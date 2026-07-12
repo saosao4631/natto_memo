@@ -1,8 +1,12 @@
 import Foundation
 import CoreGraphics
+import SwiftData
 
-/// フォルダグラフの状態管理と JSON 永続化。
-/// 保存先 URL を差し替えられるので単体テスト可能。
+/// フォルダグラフの状態管理と SwiftData 永続化。
+/// アプリ内の「真実」は値型の nodes / links 配列で、SwiftData のレコードとは
+/// 保存・読み込み時にだけ相互変換する(View がレコードに依存しない)。
+/// ModelContainer を注入できるので単体テストはインメモリで回せる。
+/// CloudKit は使わないため、データは端末内のローカル SQLite にのみ保存される。
 @MainActor
 final class GraphStore: ObservableObject {
     /// 直前の破壊的操作(切断・削除)を1回だけ取り消すための退避データ。
@@ -23,21 +27,45 @@ final class GraphStore: ObservableObject {
     /// degree は描画で毎フレーム・全ノード分呼ばれるためキャッシュする(リンク変更で無効化)
     private var degreeCache: [UUID: Int]?
 
-    private let fileURL: URL
+    private let container: ModelContainer
+    private let context: ModelContext
+    /// 旧バージョン(JSONファイル保存)からの移行元
+    private let legacyFileURL: URL
     private var saveTask: Task<Void, Never>?
 
-    init(fileURL: URL? = nil, seedIfEmpty: Bool = true) {
-        self.fileURL = fileURL ?? FileManager.default
+    init(container: ModelContainer? = nil, legacyFileURL: URL? = nil, seedIfEmpty: Bool = true) {
+        self.container = container ?? Self.makeDefaultContainer()
+        self.context = ModelContext(self.container)
+        self.legacyFileURL = legacyFileURL ?? FileManager.default
             .urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("natto_graph_v2.json")
         // UIテストを毎回シード状態から始めるためのリセットフラグ
         if CommandLine.arguments.contains("-uitest-reset") {
-            try? FileManager.default.removeItem(at: self.fileURL)
+            try? context.delete(model: FolderNodeRecord.self)
+            try? context.delete(model: FolderLinkRecord.self)
+            try? context.save()
+            try? FileManager.default.removeItem(at: self.legacyFileURL)
         }
         load()
+        if nodes.isEmpty {
+            importLegacyJSONIfNeeded()
+        }
         if nodes.isEmpty && seedIfEmpty {
             seed()
             saveNow()
+        }
+    }
+
+    /// 端末ローカルのみの標準コンテナ(CloudKit なし)。
+    /// 生成に失敗したらインメモリで起動し、クラッシュより「保存されない」を選ぶ。
+    private static func makeDefaultContainer() -> ModelContainer {
+        let schema = Schema([FolderNodeRecord.self, FolderLinkRecord.self])
+        do {
+            return try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema)])
+        } catch {
+            print("GraphStore: 永続コンテナの生成に失敗、インメモリで起動します: \(error)")
+            let fallback = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+            return try! ModelContainer(for: schema, configurations: [fallback])
         }
     }
 
@@ -240,14 +268,33 @@ final class GraphStore: ObservableObject {
 
     // MARK: - 永続化
 
+    /// 現在の nodes / links を SwiftData レコードへ差分同期して保存する
     func saveNow() {
         saveTask?.cancel()
-        let document = GraphDocument(nodes: nodes, links: links)
         do {
-            let encoder = JSONEncoder()
-            encoder.dateEncodingStrategy = .iso8601
-            let data = try encoder.encode(document)
-            try data.write(to: fileURL, options: .atomic)
+            // ノード: 既存レコードを更新、無ければ挿入、配列に無いものは削除
+            var nodeRecords = Dictionary(
+                uniqueKeysWithValues: try context.fetch(FetchDescriptor<FolderNodeRecord>()).map { ($0.id, $0) }
+            )
+            for node in nodes {
+                if let record = nodeRecords.removeValue(forKey: node.id) {
+                    record.update(from: node)
+                } else {
+                    context.insert(FolderNodeRecord(from: node))
+                }
+            }
+            for orphan in nodeRecords.values { context.delete(orphan) }
+
+            // リンク: 内容が不変(id で同一判定)なので挿入と削除のみ
+            var linkRecords = Dictionary(
+                uniqueKeysWithValues: try context.fetch(FetchDescriptor<FolderLinkRecord>()).map { ($0.id, $0) }
+            )
+            for link in links where linkRecords.removeValue(forKey: link.id) == nil {
+                context.insert(FolderLinkRecord(from: link))
+            }
+            for orphan in linkRecords.values { context.delete(orphan) }
+
+            try context.save()
         } catch {
             // 保存失敗はアプリを止めるほどではないのでログのみ
             print("GraphStore save failed: \(error)")
@@ -264,12 +311,27 @@ final class GraphStore: ObservableObject {
     }
 
     private func load() {
-        guard let data = try? Data(contentsOf: fileURL) else { return }
+        // 作成順で読み込む(JSON時代の配列順と同じ意味論を保つ)
+        var nodeDescriptor = FetchDescriptor<FolderNodeRecord>()
+        nodeDescriptor.sortBy = [SortDescriptor(\.createdAt)]
+        nodes = (try? context.fetch(nodeDescriptor))?.map(\.asNode) ?? []
+        links = (try? context.fetch(FetchDescriptor<FolderLinkRecord>()))?.map(\.asLink) ?? []
+    }
+
+    /// 旧バージョンの JSON 保存ファイルがあれば一度だけ取り込み、再取り込みを防ぐためリネームする。
+    /// 壊れた JSON は無視する(空の状態で起動)。
+    private func importLegacyJSONIfNeeded() {
+        guard let data = try? Data(contentsOf: legacyFileURL) else { return }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         guard let document = try? decoder.decode(GraphDocument.self, from: data) else { return }
         nodes = document.nodes
         links = document.links
+        saveNow()
+        try? FileManager.default.moveItem(
+            at: legacyFileURL,
+            to: legacyFileURL.appendingPathExtension("imported")
+        )
     }
 
     // MARK: - 初期データ

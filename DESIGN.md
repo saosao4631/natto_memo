@@ -36,7 +36,8 @@ natto_memo/
 ├── Models/
 │   └── FolderNode.swift          # FolderNode / FolderLink / GraphDocument(全てstruct+Codable)
 ├── Store/
-│   ├── GraphStore.swift          # グラフ状態管理・Undo・検索・JSON永続化(@MainActor ObservableObject)
+│   ├── GraphStore.swift          # グラフ状態管理・Undo・検索・SwiftData永続化(@MainActor ObservableObject)
+│   ├── PersistentModels.swift    # SwiftData @Model レコード(FolderNode/FolderLink との相互変換のみ)
 │   └── AppSettings.swift         # 外観設定(背景/ノード形状/ラベル位置/発光/糸)+ UserDefaults・画像永続化
 ├── Engine/
 │   ├── ForceLayoutEngine.swift   # 力学レイアウト(反発/バネ/中心重力/減衰/settle判定)
@@ -157,17 +158,26 @@ onEnded:
   links の didSet で無効化されるので、リンクを変更する新APIを足しても自動で追従する
 - `exportMarkdown()` は共有シートを開く際に評価される。数百ノード規模なら問題ない
 
-## 9. 永続化の設計
+## 9. 永続化の設計(SwiftData)
 
-- GraphStore: 変更APIは全て `scheduleSave()`(0.8秒デバウンス)を呼ぶ。`saveNow()` は即時+atomic
+- SwiftData を使うが、**@Model を View に露出させない**。アプリ内の真実は値型の nodes/links 配列のままで、
+  FolderNodeRecord / FolderLinkRecord(PersistentModels.swift)とは saveNow() / load() でのみ相互変換する
+- `saveNow()` は差分同期: 既存レコードを更新、新規を挿入、配列から消えた分を削除して context.save()
+- GraphStore: 変更APIは全て `scheduleSave()`(0.8秒デバウンス)を呼ぶ
 - RootView が scenePhase を監視し、background/inactive で `saveNow()`(デバウンス中のデータ消失防止。消すな)
-- 保存先URLはコンストラクタ注入(テストは一時ファイルに向ける)。`seedIfEmpty` も注入可能
+- ModelContainer はコンストラクタ注入(テストは isStoredInMemoryOnly: true)。コンテナ生成に失敗したら
+  インメモリへフォールバックし、クラッシュより「保存されない」を選ぶ。`seedIfEmpty` も注入可能
+- **完全ローカル**: ModelConfiguration に CloudKit を設定していないため iCloud には一切送られない。
+  将来同期を足す場合は全プロパティへのデフォルト値付与など CloudKit 制約への対応が必要
+- 旧JSON移行: レコードが空のとき `Documents/natto_graph_v2.json` を取り込み `.imported` へリネーム。
+  `legacyFileURL` も注入可能(テストでは実在しないパスを渡す。デフォルトのままだと
+  テストホストアプリの実データを取り込んで消してしまうため)
 - AppSettings: プロパティの didSet で UserDefaults へ即書き込み。背景画像は Documents に生データ保存し、初期化時に「画像設定なのに画像がない」ならダークへフォールバック。
   デフォルトが true のトグル(nodeGlow)は `bool(forKey:)` だと未設定が false になるため `object(forKey:) as? Bool ?? true` で読むこと
 
 ## 10. テスト戦略
 
-- **ユニットテスト(39件)**: Engine(物理挙動)・Geometry(幾何)・Store(CRUD/リンク/Undo/検索/エクスポート/永続化)・Model(Codable/壊れたファイル)。シミュレータ描画なしで一瞬で回る
+- **ユニットテスト(40件)**: Engine(物理挙動)・Geometry(幾何)・Store(CRUD/リンク/Undo/検索/エクスポート/永続化)・Model(Codable/旧JSON移行/壊れたファイル)。SwiftDataはインメモリで回すので一瞬
 - **UIテスト(5件)**: 実ジェスチャで選択カード/詳細シート/新規作成/検索/スワイプ切断/ドラッグリンクを検証
 - Canvas は1枚絵で UIテストから要素が見えないため、`-uitest-reset` 起動時のみ
   ノード座標マーカー(`node-<タイトル>`)とリンク本数(`link-count`)を不可視のアクセシビリティ要素で公開している
