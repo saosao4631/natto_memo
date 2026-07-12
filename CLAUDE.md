@@ -8,6 +8,7 @@
 - **DESIGN.md** — 設計書(アーキテクチャ、座標系、描画パイプライン、Undo設計、落とし穴、機能追加ガイド)
 - TECH_SUMMARY.md — 技術選定の理由
 - TEST_ITEMS.txt — テスト項目一覧と過去バグの教訓(テスト件数を変えたら更新)
+- SWIFTDATA_NOTES.md — 保存層をJSON→SwiftDataへ移行した理由と両者の比較
 
 ## コマンド
 
