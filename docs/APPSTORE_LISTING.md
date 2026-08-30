@@ -13,7 +13,7 @@ App Store Connect の各入力欄にそのまま貼れるよう、日本語・�
 - **年齢レーティング**: 4+(ユーザー生成テキスト以外の懸念要素なし。App Store Connect の質問に正直に回答すればOK)
 - **価格**: 無料 / 有料はあなたの判断(外部送信なし・広告なしなので買い切り有料とも相性が良い)
 - **サポートURL**: (GitHubのIssuesページ等。例: `https://github.com/saosao4631/natto_memo/issues`)
-- **プライバシーポリシーURL**: `docs/privacy.html` をGitHub Pagesなどで公開したURL
+- **プライバシーポリシーURL**: https://saosao4631.github.io/natto_memo/privacy.html (公開済み)
 
 ## 説明文(Description)
 
